@@ -1,27 +1,50 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import useAuth from '../../hooks/useAuth';
-import Loader from './Loader';
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+
+import useAuth from "../../hooks/useAuth";
+import Loader from "./Loader";
 
 interface ProtectedRouteProps {
-  allowedTypes?: string[];
+  permission?: string;
 }
 
-export default function ProtectedRoute({ allowedTypes }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+export default function ProtectedRoute({
+  permission,
+}: ProtectedRouteProps) {
+  const {
+    isAuthenticated,
+    isLoading,
+    hasPermission,
+  } = useAuth();
+
   const location = useLocation();
 
   if (isLoading) {
-    return <Loader label="Verificando sesión..." fullScreen />;
+    return (
+      <Loader
+        label="Verificando permisos..."
+        fullScreen
+      />
+    );
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
-  // El login actual no incluye el tipo/rol en su respuesta.
-  // No se debe inventar ni inferir un permiso administrativo.
-  if (allowedTypes && allowedTypes.length > 0) {
-    return <Navigate to="/" replace />;
+  // Comprobar que el usuario tenga la función solicitada
+  if (permission && !hasPermission(permission)) {
+    return (
+      <Navigate
+        to="/unauthorized"
+        replace
+      />
+    );
   }
 
   return <Outlet />;

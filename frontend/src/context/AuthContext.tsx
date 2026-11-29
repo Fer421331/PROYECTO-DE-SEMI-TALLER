@@ -1,25 +1,32 @@
 import {
   createContext,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
-} from 'react';
+} from "react";
+
 import {
   iniciarSesion,
+  obtenerMisPermisos,
   type AuthUser,
-} from '../services/auth.service';
+} from "../services/auth.service";
 
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
+  permisos: string[];
   isAuthenticated: boolean;
   isLoading: boolean;
+  hasPermission: (permission: string) => boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
-export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export const AuthContext = createContext<
+  AuthContextValue | undefined
+>(undefined);
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -27,45 +34,138 @@ interface AuthProviderProps {
 
 const readStoredUser = (): AuthUser | null => {
   try {
-    const storedUser = localStorage.getItem('usuario');
-    return storedUser ? (JSON.parse(storedUser) as AuthUser) : null;
+    const storedUser = localStorage.getItem("usuario");
+
+    return storedUser
+      ? (JSON.parse(storedUser) as AuthUser)
+      : null;
+
   } catch {
-    localStorage.removeItem('usuario');
-    localStorage.removeItem('token');
+    localStorage.removeItem("usuario");
+    localStorage.removeItem("token");
     return null;
   }
 };
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
-  const [user, setUser] = useState<AuthUser | null>(readStoredUser);
-  const [isLoading] = useState(false);
+  const [token, setToken] = useState<string | null>(
+    () => localStorage.getItem("token")
+  );
 
-  const login = useCallback(async (username: string, password: string) => {
-    const response = await iniciarSesion(username, password);
+  const [user, setUser] = useState<AuthUser | null>(
+    readStoredUser
+  );
 
-    localStorage.setItem('token', response.token);
-    localStorage.setItem('usuario', JSON.stringify(response.user));
+  const [permisos, setPermisos] = useState<string[]>([]);
 
-    setToken(response.token);
-    setUser(response.user);
-  }, []);
+  const [isLoading, setIsLoading] = useState(
+    () => Boolean(
+      localStorage.getItem("token") &&
+      localStorage.getItem("usuario")
+    )
+  );
 
+  // Consultar permisos cuando exista una sesión
+  useEffect(() => {
+    let activo = true;
+
+    const cargarPermisos = async () => {
+      if (!token || !user) {
+        setPermisos([]);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+
+      try {
+        const funciones = await obtenerMisPermisos(token);
+
+        if (activo) {
+          setPermisos(funciones);
+        }
+      } catch (error) {
+        console.error("Error al cargar permisos:", error);
+
+        if (activo) {
+          setPermisos([]);
+        }
+      } finally {
+        if (activo) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    cargarPermisos();
+
+    return () => {
+      activo = false;
+    };
+  }, [token, user]);
+
+  // Iniciar sesión
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const response = await iniciarSesion(username, password);
+
+      localStorage.setItem("token", response.token);
+      localStorage.setItem(
+        "usuario",
+        JSON.stringify(response.user)
+      );
+
+      setIsLoading(true);
+      setToken(response.token);
+      setUser(response.user);
+    },
+    []
+  );
+
+  // Cerrar sesión
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+
     setToken(null);
     setUser(null);
+    setPermisos([]);
+    setIsLoading(false);
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({
-    user,
-    token,
-    isAuthenticated: Boolean(token && user),
-    isLoading,
-    login,
-    logout,
-  }), [user, token, isLoading, login, logout]);
+  // Comprobar si tiene una función
+  const hasPermission = useCallback(
+    (permission: string) => {
+      return permisos.includes(permission);
+    },
+    [permisos]
+  );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token,
+      permisos,
+      isAuthenticated: Boolean(token && user),
+      isLoading,
+      hasPermission,
+      login,
+      logout,
+    }),
+    [
+      user,
+      token,
+      permisos,
+      isLoading,
+      hasPermission,
+      login,
+      logout,
+    ]
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

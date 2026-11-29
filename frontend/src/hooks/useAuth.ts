@@ -1,12 +1,29 @@
-import { useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import { useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 
-export default function useAuth() {
+export interface UsuarioSesion {
+  nombre?: string;
+  [clave: string]: unknown;
+}
+
+export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error('useAuth debe utilizarse dentro de un AuthProvider.');
+    throw new Error(
+      "useAuth debe utilizarse dentro de un AuthProvider."
+    );
   }
 
-  return context;
+  return {
+    // Propiedades originales
+    ...context,
+
+    // Compatibilidad con el segundo sistema
+    usuario: context.user,
+    estaLogueado: context.isAuthenticated,
+    cerrarSesion: context.logout,
+  };
 }
+
+export default useAuth;

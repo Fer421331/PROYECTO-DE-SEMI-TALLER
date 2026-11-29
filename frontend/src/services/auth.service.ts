@@ -5,6 +5,7 @@ export interface AuthUser {
   id: number;
   email: string;
   nombre: string;
+  funciones: string[];
 }
 
 export interface LoginResponse {
@@ -45,4 +46,25 @@ export const iniciarSesion = async (
 
     throw new Error('Ocurrió un error inesperado al iniciar sesión.');
   }
+};
+
+export interface PermissionsResponse {
+  ok: true;
+  permissions: string[];
+}
+
+export const obtenerMisPermisos = async (
+  token: string
+): Promise<string[]> => {
+
+  const response = await api.get<PermissionsResponse>(
+    "/auth/permissions",
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data.permissions;
 };
