@@ -92,6 +92,7 @@ export const obtenerMisPermisos = async (
       return res.json({
         ok: true,
         permissions: [],
+        roles: [],
       });
     }
 
@@ -122,6 +123,7 @@ export const obtenerMisPermisos = async (
     return res.json({
       ok: true,
       permissions: permisos,
+      roles: rolescod,
     });
 
   } catch (error) {

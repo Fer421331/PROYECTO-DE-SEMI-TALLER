@@ -7,14 +7,22 @@ import { useAuth } from "../../hooks/useAuth";
 export default function Navbar() {
 
   const navigate = useNavigate();
-  const { usuario, estaLogueado, cerrarSesion } = useAuth();
+
+  const {
+    usuario,
+    estaLogueado,
+    cerrarSesion,
+    roles,
+    isLoading
+  } = useAuth();
 
   const datosUsuario = usuario as unknown as Record<string, unknown> | null;
+
+  const esAdministrador = estaLogueado && roles.includes("ADM");
 
   const [menuAbierto, setMenuAbierto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar el menú al hacer clic fuera
   useEffect(() => {
 
     const clicFuera = (e: MouseEvent) => {
@@ -45,6 +53,7 @@ export default function Navbar() {
     datosUsuario?.nombre_usuario ??
     "Mi cuenta"
   );
+
   const inicial = nombre.trim().charAt(0).toUpperCase();
 
   const claseLink = ({ isActive }: { isActive: boolean }) =>
@@ -78,73 +87,108 @@ export default function Navbar() {
             Catálogo
           </NavLink>
 
-          <NavLink to="/favorites" className={claseLink}>
-            Favoritos
-          </NavLink>
+          {estaLogueado && (
+            <>
+              <NavLink to="/favorites" className={claseLink}>
+                Favoritos
+              </NavLink>
 
-          <NavLink to="/carrito" className={claseLink}>
-            Carrito
-          </NavLink>
+              <NavLink to="/carrito" className={claseLink}>
+                Carrito
+              </NavLink>
+
+              {esAdministrador && (
+                <NavLink to="/admin/panel" className={claseLink}>
+                  Panel administrativo
+                </NavLink>
+              )}
+            </>
+          )}
 
         </nav>
 
         <div className="navbar-actions">
-          {estaLogueado ? (
 
-            <div className="navbar-user" ref={menuRef}>
+          {!isLoading && (
+            estaLogueado ? (
 
-              <button
-                type="button"
-                className="navbar-user-button"
-                onClick={() => setMenuAbierto((v) => !v)}
-                aria-expanded={menuAbierto}
-              >
+              <div className="navbar-user" ref={menuRef}>
 
-                <span className="navbar-avatar">
-                  {inicial}
-                </span>
+                <button
+                  type="button"
+                  className="navbar-user-button"
+                  onClick={() => setMenuAbierto((v) => !v)}
+                  aria-expanded={menuAbierto}
+                >
 
-                <span className="navbar-user-name">
-                  {nombre}
-                </span>
+                  <span className="navbar-avatar">
+                    {inicial}
+                  </span>
 
-              </button>
+                  <span className="navbar-user-name">
+                    {nombre}
+                  </span>
 
-              {menuAbierto && (
+                </button>
 
-                <div className="navbar-dropdown">
+                {menuAbierto && (
 
-                  <div className="navbar-dropdown-header">
-                    <strong>{nombre}</strong>
-                    <span>Sesión iniciada</span>
+                  <div className="navbar-dropdown">
+
+                    <div className="navbar-dropdown-header">
+                      <strong>{nombre}</strong>
+                      <span>Sesión iniciada</span>
+                    </div>
+
+                    <Link
+                      to="/profile"
+                      onClick={() => setMenuAbierto(false)}
+                    >
+                      Mi perfil
+                    </Link>
+
+                    <Link
+                      to="/favorites"
+                      onClick={() => setMenuAbierto(false)}
+                    >
+                      Mis favoritos
+                    </Link>
+
+                    {esAdministrador && (
+                      <Link
+                        to="/admin/panel"
+                        onClick={() => setMenuAbierto(false)}
+                      >
+                        Panel administrativo
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={manejarCerrarSesion}
+                    >
+                      Cerrar sesión
+                    </button>
+
                   </div>
 
-                  <Link
-                    to="/favorites"
-                    onClick={() => setMenuAbierto(false)}
-                  >
-                    Mis favoritos
-                  </Link>
+                )}
 
-                  <button
-                    type="button"
-                    onClick={manejarCerrarSesion}
-                  >
-                    Cerrar sesión
-                  </button>
+              </div>
 
-                </div>
+            ) : (
 
-              )}
+              <>
+                <Link to="/login" className="navbar-login">
+                  Iniciar sesión
+                </Link>
 
-            </div>
+                <Link to="/register" className="navbar-login">
+                  Crear cuenta
+                </Link>
+              </>
 
-          ) : (
-
-            <Link to="/login" className="navbar-login">
-              Iniciar sesión
-            </Link>
-
+            )
           )}
 
         </div>
@@ -154,4 +198,5 @@ export default function Navbar() {
     </header>
 
   );
+
 }

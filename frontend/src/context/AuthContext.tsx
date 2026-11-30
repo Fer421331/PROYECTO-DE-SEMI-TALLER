@@ -17,6 +17,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   permisos: string[];
+  roles: string[];
   isAuthenticated: boolean;
   isLoading: boolean;
   hasPermission: (permission: string) => boolean;
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const [permisos, setPermisos] = useState<string[]>([]);
+  const [roles, setRoles] = useState<string[]>([]);
 
   const [isLoading, setIsLoading] = useState(
     () => Boolean(
@@ -72,6 +74,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const cargarPermisos = async () => {
       if (!token || !user) {
         setPermisos([]);
+        setRoles([]);
         setIsLoading(false);
         return;
       }
@@ -79,16 +82,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true);
 
       try {
-        const funciones = await obtenerMisPermisos(token);
+        const respuesta = await obtenerMisPermisos(token);
 
         if (activo) {
-          setPermisos(funciones);
+          setPermisos(respuesta.permissions);
+          setRoles(respuesta.roles);
         }
       } catch (error) {
         console.error("Error al cargar permisos:", error);
 
         if (activo) {
           setPermisos([]);
+          setRoles([]);
         }
       } finally {
         if (activo) {
@@ -146,6 +151,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       token,
       permisos,
+      roles,
       isAuthenticated: Boolean(token && user),
       isLoading,
       hasPermission,
@@ -156,6 +162,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       token,
       permisos,
+      roles,
       isLoading,
       hasPermission,
       login,

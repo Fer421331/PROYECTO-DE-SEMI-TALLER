@@ -100,13 +100,23 @@ export const iniciarSesion = async (
 export interface PermissionsResponse {
   ok: true;
   permissions: string[];
+  roles: string[];
 }
 
-export const obtenerMisPermisos = async (token: string): Promise<string[]> => {
-  const response = await api.get<PermissionsResponse>('/auth/permissions', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return response.data.permissions;
+export const obtenerMisPermisos = async (
+  token: string
+): Promise<PermissionsResponse> => {
+
+  const response = await api.get<PermissionsResponse>(
+    '/auth/permissions',
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
 };
 
 export interface SolicitarCambioPasswordPayload {
