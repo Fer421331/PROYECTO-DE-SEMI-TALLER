@@ -13,8 +13,6 @@ import {
 
 const router: Router = Router();
 
-router.use(verificarToken);
-
 // Obtener todos los productos
 router.get('/all', obtenerProductos);
 
@@ -30,6 +28,8 @@ router.get(
   ],
   obtenerProductoPorId
 );
+
+router.use(verificarToken);
 
 // Crear producto
 router.post(

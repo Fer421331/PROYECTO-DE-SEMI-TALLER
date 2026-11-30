@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
 import "./Catalog.css";
 
 import {
@@ -26,6 +28,24 @@ interface ProductoCatalogo {
 }
 
 export default function Catalog() {
+
+    const navigate = useNavigate();
+    const { estaLogueado, isLoading } = useAuth();
+
+    // Verificar si el usuario inició sesión
+    const verificarAutenticacion = () => {
+
+        if (isLoading) {
+            return false;
+        }
+
+        if (!estaLogueado) {
+            navigate("/login");
+            return false;
+        }
+
+        return true;
+    };
 
     const [productos, setProductos] = useState<ProductoCatalogo[]>([]);
     const [categorias, setCategorias] = useState<CatalogCategoria[]>([]);
@@ -217,6 +237,7 @@ export default function Catalog() {
 
     // Agregar al carrito
     const manejarAgregarCarrito = async (p: ProductoCatalogo) => {
+        if (!verificarAutenticacion()) return;
         try {
             await agregarAlCarrito(p.id);
 
@@ -444,9 +465,13 @@ export default function Catalog() {
                                     <button
                                         type="button"
                                         className="catalog-add-favorite"
-                                        onClick={() =>
-                                            alternarFavorito(aProductoGuardado(producto))
-                                        }
+                                        onClick={() => {
+
+                                            if (!verificarAutenticacion()) return;
+
+                                            alternarFavorito(aProductoGuardado(producto));
+
+                                        }}
                                     >
                                         {esFavorito(producto.id)
                                             ? "En favoritos"
@@ -476,16 +501,6 @@ export default function Catalog() {
                 </div>
 
             )}
-
-            {/* PIE DE PÁGINA */}
-
-            <div className="catalog-footer">
-
-                <p>
-                    Lácteos Axúme - Productos frescos y de calidad.
-                </p>
-
-            </div>
 
         </div>
 
