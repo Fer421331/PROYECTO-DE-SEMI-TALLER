@@ -1,15 +1,14 @@
 import { Router } from "express";
 import { body } from "express-validator";
-import { verificarToken } from "../config/auth.middleware.js";
 import {
   solicitarCambioPassword,
   confirmarCambioPassword,
+  actualizarCambioPassword,
 } from "../controllers/usuarios/controladorCambioPassword.js";
 
 const router: Router = Router();
 
-router.use(verificarToken);
-
+// PASO 1: Solicitar código
 router.post(
   "/solicitar",
   [
@@ -20,31 +19,17 @@ router.post(
       .bail()
       .isEmail()
       .withMessage("El correo no tiene un formato válido"),
-
-    body("password")
-      .isString()
-      .withMessage("La contraseña debe ser texto")
-      .bail()
-      .isLength({ min: 8, max: 72 })
-      .withMessage("La contraseña debe tener entre 8 y 72 caracteres")
-      .bail()
-      .matches(/[A-Za-z]/)
-      .withMessage("La contraseña debe incluir al menos una letra")
-      .bail()
-      .matches(/\d/)
-      .withMessage("La contraseña debe incluir al menos un número"),
   ],
   solicitarCambioPassword,
 );
 
+// PASO 2: Verificar código
 router.post(
   "/confirmar",
   [
     body("useremail")
       .trim()
       .notEmpty()
-      .withMessage("El correo es obligatorio")
-      .bail()
       .isEmail()
       .withMessage("El correo no tiene un formato válido"),
 
@@ -54,6 +39,33 @@ router.post(
       .withMessage("El código debe ser de 6 dígitos"),
   ],
   confirmarCambioPassword,
+);
+
+// PASO 3: Actualizar contraseña
+router.post(
+  "/actualizar",
+  [
+    body("useremail")
+      .trim()
+      .notEmpty()
+      .isEmail(),
+
+    body("token")
+      .notEmpty()
+      .withMessage("La autorización de recuperación es obligatoria"),
+
+    body("password")
+      .isString()
+      .isLength({ min: 8, max: 72 })
+      .withMessage("La contraseña debe tener entre 8 y 72 caracteres")
+      .bail()
+      .matches(/[A-Za-z]/)
+      .withMessage("Debe incluir al menos una letra")
+      .bail()
+      .matches(/\d/)
+      .withMessage("Debe incluir al menos un número"),
+  ],
+  actualizarCambioPassword,
 );
 
 export default router;

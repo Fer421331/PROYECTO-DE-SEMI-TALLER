@@ -14,16 +14,60 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
-interface BackendErrorResponse {
-  error?: {
-    message?: {
-      value?: string;
-    };
-  };
-  errors?: Array<{ msg?: string; message?: string }>;
+const obtenerMensajeError = (
+  error: unknown,
+  fallback: string,
+): string => {
+  if (axios.isAxiosError<BackendErrorResponse>(error)) {
+    const data = error.response?.data;
+
+    const validationMessage =
+      data?.errors?.[0]?.msg ??
+      data?.errors?.[0]?.message;
+
+    if (typeof data?.message === 'string') {
+      return data.message;
+    }
+
+    return (
+      data?.error?.message?.value ??
+      validationMessage ??
+      (error.code === 'ECONNABORTED'
+        ? 'El servidor tardó demasiado en responder.'
+        : fallback)
+    );
+  }
+
+  return error instanceof Error ? error.message : fallback;
+};
+
+export interface SolicitarCodigoResponse {
+  ok: true;
+  message: string;
 }
 
-const obtenerMensajeError = (error: unknown, fallback: string): string => {
+export interface VerificarCodigoResponse {
+  ok: true;
+  message: string;
+  token: string;
+}
+
+export interface SolicitarCodigoPayload {
+  useremail: string;
+}
+
+export interface ConfirmarCambioPasswordPayload {
+  useremail: string;
+  codigo: string;
+}
+
+export interface ActualizarPasswordPayload {
+  useremail: string;
+  token: string;
+  password: string;
+}
+
+/*const obtenerMensajeError = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError<BackendErrorResponse>(error)) {
     const data = error.response?.data;
     const validationMessage = data?.errors?.[0]?.msg ?? data?.errors?.[0]?.message;
@@ -39,7 +83,7 @@ const obtenerMensajeError = (error: unknown, fallback: string): string => {
         : fallback);
   }
   return error instanceof Error ? error.message : fallback;
-};
+};*/
 
 export const iniciarSesion = async (
   user: string,
@@ -109,6 +153,67 @@ export const crearCuentaCliente = async (
   } catch (error: unknown) {
     throw new Error(
       obtenerMensajeError(error, 'No se pudo crear la cuenta.')
+    );
+  }
+};
+
+//RECCUPERACIÓN DE CONTRASEÑA
+
+// PASO 1
+export const solicitarCodigoRecuperacion = async (
+  useremail: string,
+): Promise<void> => {
+  try {
+    await publicApi.post<SolicitarCodigoResponse>(
+      '/cambio-password/solicitar',
+      { useremail },
+    );
+  } catch (error: unknown) {
+    throw new Error(
+      obtenerMensajeError(
+        error,
+        'No se pudo enviar el código de recuperación.',
+      ),
+    );
+  }
+};
+
+// PASO 2
+export const verificarCodigoRecuperacion = async (
+  payload: ConfirmarCambioPasswordPayload,
+): Promise<VerificarCodigoResponse> => {
+  try {
+    const response = await publicApi.post<VerificarCodigoResponse>(
+      '/cambio-password/confirmar',
+      payload,
+    );
+
+    return response.data;
+  } catch (error: unknown) {
+    throw new Error(
+      obtenerMensajeError(
+        error,
+        'No se pudo verificar el código.',
+      ),
+    );
+  }
+};
+
+// PASO 3
+export const actualizarPasswordRecuperacion = async (
+  payload: ActualizarPasswordPayload,
+): Promise<void> => {
+  try {
+    await publicApi.post(
+      '/cambio-password/actualizar',
+      payload,
+    );
+  } catch (error: unknown) {
+    throw new Error(
+      obtenerMensajeError(
+        error,
+        'No se pudo actualizar la contraseña.',
+      ),
     );
   }
 };
