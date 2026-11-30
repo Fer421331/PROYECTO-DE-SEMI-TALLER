@@ -346,3 +346,21 @@
     font-size: 23px;
   }
 }
+
+.login-register-link {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.login-register-link a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.login-register-link a:hover {
+  text-decoration: underline;
+}

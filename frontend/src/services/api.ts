@@ -1,7 +1,20 @@
 import axios from 'axios';
 
+const baseURL =
+  import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+// API para operaciones públicas
+export const publicApi = axios.create({
+  baseURL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// API para operaciones protegidas
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  baseURL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',

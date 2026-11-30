@@ -1,5 +1,5 @@
 import { FormEvent, useState, ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 import "./Login.css";
 
@@ -66,7 +66,7 @@ function Login() {
   return (
     <div className="login-page">
       {/*<header className="login-header-bar">
-       <div className="brand">
+        <div className="brand">
           <div className="brand-icon">LA</div>
           <div>
             <h1>Lácteos Axúme</h1>
@@ -137,15 +137,10 @@ function Login() {
               </div>
 
               <div className="forgot-password">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setError(
-                      "La recuperación de contraseña no está disponible en este momento.",
-                    )
-                  }
-                >
-                  ¿Olvidaste tu contraseña?
+                <button>
+                  <Link to="/forgot-password">
+                    ¿Olvidaste tu contraseña?
+                  </Link>
                 </button>
               </div>
 
@@ -171,13 +166,20 @@ function Login() {
                 {cargando ? "VERIFICANDO..." : "INGRESAR A MI CUENTA"}
               </button>
             </form>
+
+            <p className="login-register-link">
+              ¿No tienes una cuenta?
+              {" "}
+              <Link to="/register">Crear cuenta nueva</Link>
+            </p>
           </section>
         </div>
       </main>
-
+      {/*
       <footer className="login-footer">
         © 2026 Lácteos Axúme. Todos los derechos reservados.
       </footer>
+      */}
     </div>
   );
 }

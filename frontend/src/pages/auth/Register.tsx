@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { crearCuentaCliente } from '../../services/auth.service';
 import './Register.css';
 
 type RegisterForm = {
@@ -12,12 +13,7 @@ type RegisterForm = {
 };
 
 const initialForm: RegisterForm = {
-    nombre: '',
-    username: '',
-    email: '',
-    telefono: '',
-    password: '',
-    confirmarPassword: '',
+    nombre: '', username: '', email: '', telefono: '', password: '', confirmarPassword: '',
 };
 
 export default function Register() {
@@ -26,6 +22,8 @@ export default function Register() {
     const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
+    const [cargando, setCargando] = useState(false);
+    const navigate = useNavigate();
 
     const actualizarCampo = (campo: keyof RegisterForm, valor: string) => {
         setForm((actual) => ({ ...actual, [campo]: valor }));
@@ -33,40 +31,52 @@ export default function Register() {
         setMensaje('');
     };
 
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError('');
         setMensaje('');
 
-        if (!form.nombre.trim() || !form.username.trim() || !form.email.trim() ||
-            !form.password || !form.confirmarPassword) {
+        if (!form.nombre.trim() || !form.username.trim() || !form.email.trim() || !form.password || !form.confirmarPassword) {
             setError('Completa todos los campos obligatorios.');
             return;
         }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
             setError('Ingresa un correo electrónico válido.');
             return;
         }
-
-        if (form.password.length < 8 || !/[A-Z]/.test(form.password) ||
-            !/[0-9]/.test(form.password) || !/[^A-Za-z0-9]/.test(form.password)) {
-            setError('La contraseña debe tener 8 caracteres, una mayúscula, un número y un carácter especial.');
+        if (form.username.trim().length < 3 || form.username.trim().length > 80) {
+            setError('El nombre de usuario debe tener entre 3 y 80 caracteres.');
             return;
         }
-
+        if (form.password.length < 8 || form.password.length > 72 || !/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+            setError('La contraseña debe tener entre 8 y 72 caracteres e incluir al menos una letra y un número.');
+            return;
+        }
         if (form.password !== form.confirmarPassword) {
             setError('Las contraseñas no coinciden.');
             return;
         }
 
-        // El backend actual no expone un endpoint público de registro.
-        // Se valida el formulario sin simular que la cuenta fue creada.
-        setMensaje('Formulario validado. La creación de la cuenta debe conectarse al servicio de registro del backend.');
+        setCargando(true);
+        try {
+            await crearCuentaCliente({
+                useremail: form.email.trim(),
+                username: form.username.trim(),
+                password: form.password,
+            });
+            setMensaje('La cuenta de cliente se creó correctamente. Ya puedes iniciar sesión.');
+            setForm(initialForm);
+            window.setTimeout(() => navigate('/', { replace: true }), 1200);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+        } finally {
+            setCargando(false);
+        }
     };
 
     return (
         <main className="register-page">
+            {/*
             <header className="register-header">
                 <Link to="/" className="register-brand" aria-label="Lácteos Axúme, inicio">
                     <span className="register-brand-mark">LA</span>
@@ -74,6 +84,7 @@ export default function Register() {
                 </Link>
                 <span className="register-header-note">Tradición artesanal en cada producto</span>
             </header>
+            */}
 
             <section className="register-content">
                 <aside className="register-story">
@@ -90,7 +101,7 @@ export default function Register() {
 
                 <section className="register-card">
                     <div className="register-card-heading">
-                        <span className="register-step">CREA TU CUENTA</span>
+                        <span className="register-step">CREA TU CUENTA DE CLIENTE</span>
                         <h2>Regístrate</h2>
                         <p>Completa tus datos para comenzar.</p>
                     </div>
@@ -98,15 +109,15 @@ export default function Register() {
                     <form className="register-form" onSubmit={handleSubmit} noValidate>
                         <div className="register-field">
                             <label htmlFor="reg-nombre">Nombre completo <b>*</b></label>
-                            <input id="reg-nombre" value={form.nombre} onChange={(e) => actualizarCampo('nombre', e.target.value)} placeholder="Tu nombre y apellido" autoComplete="name" />
+                            <input id="reg-nombre" value={form.nombre} onChange={(e) => actualizarCampo('nombre', e.target.value)} placeholder="Tu nombre y apellido" autoComplete="name" required />
                         </div>
                         <div className="register-field">
                             <label htmlFor="reg-username">Nombre de usuario <b>*</b></label>
-                            <input id="reg-username" value={form.username} onChange={(e) => actualizarCampo('username', e.target.value)} placeholder="Elige un nombre de usuario" autoComplete="username" />
+                            <input id="reg-username" value={form.username} onChange={(e) => actualizarCampo('username', e.target.value)} placeholder="Elige un nombre de usuario" autoComplete="username" required />
                         </div>
                         <div className="register-field">
                             <label htmlFor="reg-email">Correo electrónico <b>*</b></label>
-                            <input id="reg-email" type="email" value={form.email} onChange={(e) => actualizarCampo('email', e.target.value)} placeholder="correo@ejemplo.com" autoComplete="email" />
+                            <input id="reg-email" type="email" value={form.email} onChange={(e) => actualizarCampo('email', e.target.value)} placeholder="correo@ejemplo.com" autoComplete="email" required />
                         </div>
                         <div className="register-field">
                             <label htmlFor="reg-telefono">Teléfono <span>(opcional)</span></label>
@@ -115,14 +126,14 @@ export default function Register() {
                         <div className="register-field">
                             <label htmlFor="reg-password">Contraseña <b>*</b></label>
                             <div className="register-password">
-                                <input id="reg-password" type={mostrarPassword ? 'text' : 'password'} value={form.password} onChange={(e) => actualizarCampo('password', e.target.value)} placeholder="Crea una contraseña segura" autoComplete="new-password" />
+                                <input id="reg-password" type={mostrarPassword ? 'text' : 'password'} value={form.password} onChange={(e) => actualizarCampo('password', e.target.value)} placeholder="Crea una contraseña segura" autoComplete="new-password" required />
                                 <button type="button" onClick={() => setMostrarPassword(!mostrarPassword)}>{mostrarPassword ? 'Ocultar' : 'Mostrar'}</button>
                             </div>
                         </div>
                         <div className="register-field">
                             <label htmlFor="reg-confirmar">Confirmar contraseña <b>*</b></label>
                             <div className="register-password">
-                                <input id="reg-confirmar" type={mostrarConfirmacion ? 'text' : 'password'} value={form.confirmarPassword} onChange={(e) => actualizarCampo('confirmarPassword', e.target.value)} placeholder="Repite tu contraseña" autoComplete="new-password" />
+                                <input id="reg-confirmar" type={mostrarConfirmacion ? 'text' : 'password'} value={form.confirmarPassword} onChange={(e) => actualizarCampo('confirmarPassword', e.target.value)} placeholder="Repite tu contraseña" autoComplete="new-password" required />
                                 <button type="button" onClick={() => setMostrarConfirmacion(!mostrarConfirmacion)}>{mostrarConfirmacion ? 'Ocultar' : 'Mostrar'}</button>
                             </div>
                         </div>
@@ -130,14 +141,15 @@ export default function Register() {
                         {error && <div className="register-alert register-alert-error" role="alert">{error}</div>}
                         {mensaje && <div className="register-alert register-alert-info" role="status">{mensaje}</div>}
 
-                        <button className="register-submit" type="submit">CREAR MI CUENTA <span>→</span></button>
-                        <p className="register-login">¿Ya tienes una cuenta? <Link to="/">Inicia sesión</Link></p>
+                        <button className="register-submit" type="submit" disabled={cargando}>{cargando ? 'CREANDO CUENTA...' : 'CREAR MI CUENTA'} <span>→</span></button>
+                        <p className="register-login">¿Ya tienes una cuenta? <Link to="/login">Inicia sesión</Link></p>
                         <small className="register-legal">Al continuar, tus datos se utilizarán para gestionar tu cuenta y tus pedidos.</small>
                     </form>
                 </section>
             </section>
-
+            {/*}
             <footer className="register-footer">© 2026 Lácteos Axúme. Todos los derechos reservados.</footer>
+            */}
         </main>
     );
 }

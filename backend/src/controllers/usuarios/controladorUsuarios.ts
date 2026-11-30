@@ -3,6 +3,8 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import Usuario from '../../models/Usuario.model.js';
 import { errorResponse, successResponse } from '../../utils/sendResponses.js';
+import Rol from '../../models/modeloRol.js';
+import RolUsuario from '../../models/modeloRolUsuario.js';
 
 export const obtenerUsuarios = async (req: Request, res: Response): Promise<Response> => {
   try {
@@ -49,21 +51,17 @@ export const obtenerUsuarioPorId = async (req: Request, res: Response): Promise<
   }
 };
 
-export const crearUsuario = async (req: Request, res: Response): Promise<Response> => {
+export const crearUsuario = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
   const errors = validationResult(req);
+
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
   }
 
-  const {
-    useremail,
-    username,
-    password,
-    userpswdest,
-    userpswdexp,
-    userest,
-    usertipo,
-  } = req.body;
+  const { useremail, username, password } = req.body;
 
   try {
     if (
@@ -79,14 +77,16 @@ export const crearUsuario = async (req: Request, res: Response): Promise<Respons
       );
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 72) {
       return res.status(400).json(
-        errorResponse('La contraseña debe tener al menos 8 caracteres')
+        errorResponse('La contraseña debe tener entre 8 y 72 caracteres')
       );
     }
 
+    const correo = useremail.trim().toLowerCase();
+
     const usuarioExistente = await Usuario.findOne({
-      where: { useremail: useremail.trim() },
+      where: { useremail: correo },
     });
 
     if (usuarioExistente) {
@@ -95,31 +95,77 @@ export const crearUsuario = async (req: Request, res: Response): Promise<Respons
       );
     }
 
-    const userpswd = await argon2.hash(password, {type: argon2.argon2id,});
+    const rolCliente = await Rol.findByPk('CLI');
 
-    const nuevoUsuario = await Usuario.create({
-      useremail: useremail.trim(),
-      username: username.trim(),
-      userpswd,
-      userfching: new Date(),
-      userpswdest: userpswdest ?? 'ACT',
-      userpswdexp: userpswdexp ?? null,
-      userest: userest ?? 'ACT',
-      useractcod: null,
-      userpswdchg: null,
-      usertipo: usertipo ?? 'CLI',
+    if (!rolCliente) {
+      return res.status(500).json(
+        errorResponse('El rol CLI no está registrado en el sistema')
+      );
+    }
+
+    if (rolCliente.rolesest !== 'ACT') {
+      return res.status(500).json(
+        errorResponse('El rol CLI no se encuentra activo')
+      );
+    }
+
+    const userpswd = await argon2.hash(password, {
+      type: argon2.argon2id,
     });
 
-    const respuesta = nuevoUsuario.toJSON() as Record<string, unknown>;
+    const resultado = await Usuario.sequelize!.transaction(
+      async (transaction) => {
+
+        // Crear usuario
+        const nuevoUsuario = await Usuario.create(
+          {
+            useremail: correo,
+            username: username.trim(),
+            userpswd,
+            userfching: new Date(),
+            userpswdest: 'ACT',
+            userpswdexp: null,
+            userest: 'ACT',
+            useractcod: null,
+            userpswdchg: null,
+            usertipo: 'CLI',
+          },
+          { transaction }
+        );
+
+        // Asignar rol CLI
+        await RolUsuario.create(
+          {
+            usercod: nuevoUsuario.usercod,
+            rolescod: 'CLI',
+            roleuserest: 'ACT',
+            roleuserfch: new Date(),
+            roleuserexp: null,
+          },
+          { transaction }
+        );
+
+        return nuevoUsuario;
+      }
+    );
+
+    const respuesta = resultado.toJSON() as Record<string, unknown>;
+
     delete respuesta.userpswd;
     delete respuesta.useractcod;
     delete respuesta.userpswdchg;
 
     return res.status(201).json(
-      successResponse(respuesta, 'Usuario creado correctamente')
+      successResponse(
+        respuesta,
+        'Cuenta de cliente creada correctamente'
+      )
     );
   } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Error al crear el usuario';
+    const msg = error instanceof Error
+      ? error.message
+      : 'Error al crear la cuenta';
+
     return res.status(500).json(errorResponse(msg));
   }
 };

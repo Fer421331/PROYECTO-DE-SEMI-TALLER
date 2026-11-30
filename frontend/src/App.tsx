@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Home from "./pages/home/Home";
@@ -39,7 +40,6 @@ import VerifyRecoveryCode from "./pages/auth/VerifyRecoveryCode";
 import ProductsImages from "./pages/products images/ProductsImages";
 import Categories from "./pages/admin/Categories/Categories";
 import CategorieDetail from "./pages/admin/Categories/CategorieDetail";
-import ProtectedRoute from "./components/common/ProtectedRoute";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
 
@@ -56,6 +56,9 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/catalog" element={<Catalog />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-recovery-code" element={<VerifyRecoveryCode />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* ACCESO DENEGADO */}
 
@@ -67,22 +70,6 @@ function App() {
           {/* RUTAS PROTEGIDAS POR AUTENTICACIÓN */}
 
           <Route element={<ProtectedRoute />}>
-            {/* Recuperación de cuenta */}
-
-            <Route
-              path="/forgot-password"
-              element={<ForgotPassword />}
-            />
-
-            <Route
-              path="/reset-password"
-              element={<ResetPassword />}
-            />
-
-            <Route
-              path="/verify-recovery-code"
-              element={<VerifyRecoveryCode />}
-            />
 
             {/* Compras */}
 
@@ -331,6 +318,7 @@ function App() {
         </Routes>
 
         <Footer />
+
       </AuthProvider>
     </BrowserRouter>
   );
