@@ -93,7 +93,7 @@ export default function Navbar() {
                 Favoritos
               </NavLink>
 
-              <NavLink to="/carrito" className={claseLink}>
+              <NavLink to="/cart" className={claseLink}>
                 Carrito
               </NavLink>
 
