@@ -7,6 +7,7 @@ import { useCart } from "../../hooks/useCart";
 
 import { cambiarPasswordPerfil } from "../../services/password.service";
 import { obtenerHistorialCompras } from "../../services/purchases.service";
+import BotonBack from "../../components/BotonBack/BotonBack";
 
 export default function Profile() {
 
@@ -298,11 +299,11 @@ export default function Profile() {
                 </form>
             </section>
 
-            {/* REGRESAR */}
-            <div className="profile-footer">
-                <a href="/" className="profile-btn back">
-                    ← Ir al Inicio
-                </a>
+            <div>
+                <br/>
+                <hr />
+                <br/>
+                <BotonBack />
             </div>
 
         </div>

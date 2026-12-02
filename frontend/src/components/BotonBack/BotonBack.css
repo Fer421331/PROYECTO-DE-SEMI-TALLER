@@ -1,0 +1,22 @@
+/* ===== BOTÓN REGRESAR ===== */
+.boton-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 43px;
+    padding: 0 22px;
+    border: 1px solid var(--axume-border);
+    border-radius: var(--axume-radius-sm);
+    background: var(--axume-white);
+    color: var(--axume-green);
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.boton-back:hover {
+    background: var(--axume-green);
+    color: var(--axume-white);
+}

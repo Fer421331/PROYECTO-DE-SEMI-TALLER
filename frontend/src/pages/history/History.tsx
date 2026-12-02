@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./History.css";
 import { obtenerHistorialCompras } from "../../services/purchases.service";
+import BotonBack from '../../components/BotonBack/BotonBack';
 
 interface ProductoCompra {
     detalle_venta_id: number;
@@ -135,8 +136,8 @@ export default function History() {
                                             Estado:
                                             <span
                                                 className={`history-status ${["PAG", "ENT"].includes(compra.venta_estado)
-                                                        ? "approved"
-                                                        : "pending"
+                                                    ? "approved"
+                                                    : "pending"
                                                     }`}
                                             >
                                                 {obtenerEstado(compra.venta_estado)}
@@ -201,11 +202,12 @@ export default function History() {
                 </>
             )}
 
-            <hr />
-
-            <a href="/" className="history-back">
-                Regresar
-            </a>
+            <div>
+                <br />
+                <hr />
+                <br />
+                <BotonBack />
+            </div>
 
         </section>
     );

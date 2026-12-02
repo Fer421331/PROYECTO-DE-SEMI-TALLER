@@ -5,6 +5,7 @@ import {
     type VentaAdmin
 } from "../../../services/admin.service";
 import "./SalesList.css";
+import BotonBack from "../../../components/BotonBack/BotonBack";
 
 const estadoTexto = (s: string) =>
 ({
@@ -270,16 +271,11 @@ export default function SalesList() {
                 </div>
 
             </div>
-
-            {/* Regresar */}
-            <div className="sales-footer">
-                <button
-                    type="button"
-                    className="sales-back"
-                    onClick={() => navigate("/admin/panel")}
-                >
-                    Regresar
-                </button>
+            <div>
+                <br/>
+                <hr />
+                <br/>
+                <BotonBack />
             </div>
 
         </div>
