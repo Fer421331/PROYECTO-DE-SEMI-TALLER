@@ -439,3 +439,14 @@
     align-items: stretch;
   }
 }
+
+
+.category-button.paypal-button {
+  background: #ffc439;
+  color: #111;
+}
+
+.category-button.paypal-button:hover:not(:disabled) {
+  background: #f2b52d;
+  box-shadow: 0 8px 18px rgba(255, 196, 57, 0.35);
+}

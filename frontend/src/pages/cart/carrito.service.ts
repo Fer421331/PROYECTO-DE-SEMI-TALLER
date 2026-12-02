@@ -59,6 +59,9 @@ interface ApiSuccess<T> {
   success: { code: number; data: T; message: { value: string } };
 }
 
+// Id del método de pago PayPal en la base de datos
+export const PAYPAL_METODO_ID = 2;
+
 // ---------------- CARRITO ----------------
 
 // Carrito activo del usuario
@@ -155,7 +158,7 @@ export const getMetodosPago = async (): Promise<MetodoPago[]> => {
     // Fallback mientras no exista endpoint
     return [
       { metodo_pago_id: 1, metodo_nombre: "Efectivo" },
-      { metodo_pago_id: 2, metodo_nombre: "Tarjeta" },
+      { metodo_pago_id: 2, metodo_nombre: "PayPal" },
       { metodo_pago_id: 3, metodo_nombre: "Transferencia" },
     ];
   }
