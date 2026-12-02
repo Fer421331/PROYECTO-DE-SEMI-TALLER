@@ -97,6 +97,10 @@ export default function Navbar() {
                 Carrito
               </NavLink>
 
+              <NavLink to="/history" className={claseLink}>
+                Historial de compras
+              </NavLink>
+
               {esAdministrador && (
                 <NavLink to="/admin/panel" className={claseLink}>
                   Panel administrativo

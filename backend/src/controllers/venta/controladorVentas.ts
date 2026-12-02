@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { validationResult } from "express-validator";
 import Venta from "../../models/modeloVenta.js";
 import { errorResponse, successResponse } from "../../utils/sendResponses.js";
+import VentaDetalle from "../../models/modeloVentaDetalle.js";
 import {
   procesarCompraDelCarrito,
   ErrorNegocio,
@@ -161,6 +162,47 @@ export const checkoutCarrito = async (
     }
     const msg =
       error instanceof Error ? error.message : "Error al procesar la compra";
+    return res.status(500).json(errorResponse(msg));
+  }
+};
+export const obtenerHistorialUsuario = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const usuario = req.user as { Id?: number };
+
+    if (!usuario?.Id) {
+      return res.status(401).json(errorResponse("Usuario no identificado"));
+    }
+
+    const ventas = await Venta.findAll({
+      where: { usercod: usuario.Id },
+      order: [["venta_fecha", "DESC"]],
+    });
+
+    const historial = await Promise.all(
+      ventas.map(async (venta) => {
+        const productos = await VentaDetalle.findAll({
+          where: { venta_id: venta.venta_id },
+        });
+
+        return {
+          ...venta.toJSON(),
+          productos,
+        };
+      }),
+    );
+
+    return res.json(
+      successResponse(historial, "Historial de compras encontrado"),
+    );
+  } catch (error) {
+    const msg =
+      error instanceof Error
+        ? error.message
+        : "Error al obtener el historial";
+
     return res.status(500).json(errorResponse(msg));
   }
 };

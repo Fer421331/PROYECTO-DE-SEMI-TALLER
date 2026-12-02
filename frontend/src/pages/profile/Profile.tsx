@@ -1,8 +1,14 @@
 import "./Profile.css";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Profile() {
+
+    const { user } = useAuth();
+
     return (
         <div className="profile-page">
+
+            {/* ENCABEZADO */}
 
             <div className="profile-header">
                 <h1>Mi Perfil</h1>
@@ -18,7 +24,7 @@ export default function Profile() {
 
                     <div>
                         <h2>Información personal</h2>
-                        <p>Actualiza tus datos personales.</p>
+                        <p>Consulta tus datos personales.</p>
                     </div>
                 </div>
 
@@ -26,35 +32,31 @@ export default function Profile() {
 
                     <div className="profile-group">
                         <label>Usuario</label>
+
                         <input
                             type="text"
-                            name="username"
-                            defaultValue="Usuario"
-                            placeholder="Ingrese su nombre"
+                            name="nombre"
+                            value={user?.nombre || ""}
+                            readOnly
                         />
                     </div>
 
                     <div className="profile-group">
                         <label>Correo electrónico</label>
+
                         <input
                             type="email"
-                            name="useremail"
-                            defaultValue="usuario@correo.com"
-                            placeholder="Ingrese su correo"
+                            name="email"
+                            value={user?.email || ""}
+                            readOnly
                         />
-                    </div>
-
-                    <div className="profile-actions">
-                        <button type="button" className="profile-btn primary">
-                            Guardar cambios
-                        </button>
                     </div>
 
                 </form>
 
             </section>
 
-            {/* RESUMEN */}
+            {/* RESUMEN DE CUENTA */}
 
             <section className="profile-summary">
 
@@ -66,7 +68,8 @@ export default function Profile() {
                 <div className="profile-summary-grid">
 
                     <div className="summary-card purchases">
-                        <div className="summary-icon">🛒</div>
+                        
+
                         <div>
                             <h3>Compras</h3>
                             <span>12</span>
@@ -75,7 +78,8 @@ export default function Profile() {
                     </div>
 
                     <div className="summary-card favorites">
-                        <div className="summary-icon">❤️</div>
+                        
+
                         <div>
                             <h3>Favoritos</h3>
                             <span>8</span>
@@ -84,7 +88,8 @@ export default function Profile() {
                     </div>
 
                     <div className="summary-card cart">
-                        <div className="summary-icon">🥛</div>
+                        
+
                         <div>
                             <h3>Carrito</h3>
                             <span>3</span>
@@ -101,10 +106,11 @@ export default function Profile() {
             <section className="profile-card password-card">
 
                 <div className="profile-card-header">
-                    <div className="profile-icon">🔒</div>
+                   
 
                     <div>
                         <h2>Cambiar contraseña</h2>
+
                         <p>
                             Mantén tu cuenta segura actualizando
                             tu contraseña periódicamente.
@@ -116,6 +122,7 @@ export default function Profile() {
 
                     <div className="profile-group">
                         <label>Contraseña actual</label>
+
                         <input
                             type="password"
                             name="passwordActual"
@@ -126,6 +133,7 @@ export default function Profile() {
 
                     <div className="profile-group">
                         <label>Nueva contraseña</label>
+
                         <input
                             type="password"
                             name="passwordNueva"
@@ -136,6 +144,7 @@ export default function Profile() {
 
                     <div className="profile-group">
                         <label>Confirmar nueva contraseña</label>
+
                         <input
                             type="password"
                             name="passwordConfirmar"
@@ -145,7 +154,10 @@ export default function Profile() {
                     </div>
 
                     <div className="profile-actions">
-                        <button type="button" className="profile-btn primary">
+                        <button
+                            type="button"
+                            className="profile-btn primary"
+                        >
                             Cambiar contraseña
                         </button>
                     </div>

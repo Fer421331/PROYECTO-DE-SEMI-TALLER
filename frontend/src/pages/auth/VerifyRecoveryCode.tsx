@@ -4,6 +4,7 @@ import {
     verificarCodigoRecuperacion,
     solicitarCodigoRecuperacion
 } from '../../services/auth.service';
+import './VerifyRecoveryCode.css';
 
 
 export default function VerifyRecoveryCode() {
