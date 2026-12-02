@@ -1,22 +1,55 @@
+
+import { useEffect, useState } from "react";
 import "./Profile.css";
 import { useAuth } from "../../context/AuthContext";
+import { useFavorites } from "../../hooks/useFavorites";
+import { useCart } from "../../hooks/useCart";
+import { obtenerHistorialCompras } from "../../services/purchases.service";
 
 export default function Profile() {
 
     const { user } = useAuth();
 
+    const { favoritos } = useFavorites();
+    const { totalItems } = useCart();
+
+    const [cantidadCompras, setCantidadCompras] = useState(0);
+    const [cantidadFavoritos, setCantidadFavoritos] = useState(0);
+    const [cantidadCarrito, setCantidadCarrito] = useState(0);
+
+    // Cargar compras del usuario desde el backend
+    useEffect(() => {
+        const cargarCompras = async () => {
+            try {
+                const ventas = await obtenerHistorialCompras();
+                setCantidadCompras(ventas.length);
+            } catch (error) {
+                console.error("Error al cargar las compras:", error);
+                setCantidadCompras(0);
+            }
+        };
+
+        if (user?.id) {
+            cargarCompras();
+        }
+    }, [user?.id]);
+
+    // Actualizar favoritos y carrito
+    useEffect(() => {
+        setCantidadFavoritos(favoritos.length);
+        setCantidadCarrito(totalItems);
+    }, [favoritos, totalItems]);
+
     return (
         <div className="profile-page">
 
             {/* ENCABEZADO */}
-
             <div className="profile-header">
                 <h1>Mi Perfil</h1>
                 <p>Administra tu información personal y tu cuenta.</p>
             </div>
 
             {/* INFORMACIÓN PERSONAL */}
-
             <section className="profile-card">
 
                 <div className="profile-card-header">
@@ -57,7 +90,6 @@ export default function Profile() {
             </section>
 
             {/* RESUMEN DE CUENTA */}
-
             <section className="profile-summary">
 
                 <div className="profile-section-title">
@@ -67,32 +99,29 @@ export default function Profile() {
 
                 <div className="profile-summary-grid">
 
+                    {/* COMPRAS */}
                     <div className="summary-card purchases">
-                        
-
                         <div>
                             <h3>Compras</h3>
-                            <span>12</span>
+                            <span>{cantidadCompras}</span>
                             <p>Compras realizadas</p>
                         </div>
                     </div>
 
+                    {/* FAVORITOS */}
                     <div className="summary-card favorites">
-                        
-
                         <div>
                             <h3>Favoritos</h3>
-                            <span>8</span>
+                            <span>{cantidadFavoritos}</span>
                             <p>Productos guardados</p>
                         </div>
                     </div>
 
+                    {/* CARRITO */}
                     <div className="summary-card cart">
-                        
-
                         <div>
                             <h3>Carrito</h3>
-                            <span>3</span>
+                            <span>{cantidadCarrito}</span>
                             <p>Productos pendientes</p>
                         </div>
                     </div>
@@ -102,11 +131,9 @@ export default function Profile() {
             </section>
 
             {/* CAMBIAR CONTRASEÑA */}
-
             <section className="profile-card password-card">
 
                 <div className="profile-card-header">
-                   
 
                     <div>
                         <h2>Cambiar contraseña</h2>
@@ -167,7 +194,6 @@ export default function Profile() {
             </section>
 
             {/* REGRESAR */}
-
             <div className="profile-footer">
                 <a href="/" className="profile-btn back">
                     ← Ir al Inicio
