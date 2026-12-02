@@ -417,3 +417,110 @@ export const actualizarCambioPassword = async (
     );
   }
 };
+
+export const cambiarPasswordPerfil = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      ok: false,
+      errors: errors.array(),
+    });
+  }
+
+  try {
+    const usuarioAutenticado = req.user as {
+      Id?: number;
+      usercod?: number;
+      id?: number;
+    };
+
+    const usercod = Number(
+      usuarioAutenticado?.Id ??
+      usuarioAutenticado?.usercod ??
+      usuarioAutenticado?.id
+    );
+
+    if (!usercod) {
+      return responderError(
+        res,
+        401,
+        "No se pudo identificar al usuario.",
+      );
+    }
+
+    const {
+      passwordActual,
+      passwordNueva,
+      passwordConfirmar
+    } = req.body;
+
+    if (passwordNueva !== passwordConfirmar) {
+      return responderError(
+        res,
+        400,
+        "La nueva contraseña y su confirmación no coinciden.",
+      );
+    }
+
+    const usuario = await Usuario.findByPk(usercod);
+
+    if (!usuario || usuario.userest !== "ACT") {
+      return responderError(
+        res,
+        404,
+        "No se encontró el usuario.",
+      );
+    }
+
+    // Verificar la contraseña actual
+    const passwordValida = await argon2.verify(
+      usuario.userpswd,
+      passwordActual,
+    );
+
+    // Mostrar mensaje si la contraseña actual es incorrecta
+    if (!passwordValida) {
+      return responderError(
+        res,
+        400,
+        "La contraseña actual es incorrecta.",
+      );
+    }
+
+    if (passwordActual === passwordNueva) {
+      return responderError(
+        res,
+        400,
+        "La nueva contraseña debe ser diferente a la actual.",
+      );
+    }
+
+    // Encriptar la nueva contraseña
+    const passwordHash = await argon2.hash(passwordNueva, {
+      type: argon2.argon2id,
+    });
+
+    await usuario.update({
+      userpswd: passwordHash,
+      userpswdchg: null,
+    });
+
+    return res.json({
+      ok: true,
+      message: "Contraseña actualizada correctamente.",
+    });
+
+  } catch (error) {
+    console.error("Error cambiando contraseña desde el perfil:", error);
+
+    return responderError(
+      res,
+      500,
+      "No se pudo cambiar la contraseña.",
+    );
+  }
+};

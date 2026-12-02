@@ -5,6 +5,8 @@ import {
   confirmarCambioPassword,
   actualizarCambioPassword,
 } from "../controllers/usuarios/controladorCambioPassword.js";
+import { verificarToken } from "../config/auth.middleware.js";
+import { cambiarPasswordPerfil } from "../controllers/usuarios/controladorCambioPassword.js";
 
 const router: Router = Router();
 
@@ -68,4 +70,30 @@ router.post(
   actualizarCambioPassword,
 );
 
+// CAMBIAR CONTRASEÑA DESDE EL PERFIL
+router.post(
+  "/perfil",
+  verificarToken,
+  [
+    body("passwordActual")
+      .notEmpty()
+      .withMessage("La contraseña actual es obligatoria"),
+
+    body("passwordNueva")
+      .isString()
+      .isLength({ min: 8, max: 72 })
+      .withMessage("La nueva contraseña debe tener entre 8 y 72 caracteres")
+      .bail()
+      .matches(/[A-Za-z]/)
+      .withMessage("Debe incluir al menos una letra")
+      .bail()
+      .matches(/\d/)
+      .withMessage("Debe incluir al menos un número"),
+
+    body("passwordConfirmar")
+      .notEmpty()
+      .withMessage("Debes confirmar la nueva contraseña"),
+  ],
+  cambiarPasswordPerfil,
+);
 export default router;

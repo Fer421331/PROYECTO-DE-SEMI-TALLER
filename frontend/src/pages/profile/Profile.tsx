@@ -1,9 +1,11 @@
-
 import { useEffect, useState } from "react";
 import "./Profile.css";
+
 import { useAuth } from "../../context/AuthContext";
 import { useFavorites } from "../../hooks/useFavorites";
 import { useCart } from "../../hooks/useCart";
+
+import { cambiarPasswordPerfil } from "../../services/password.service";
 import { obtenerHistorialCompras } from "../../services/purchases.service";
 
 export default function Profile() {
@@ -13,32 +15,112 @@ export default function Profile() {
     const { favoritos } = useFavorites();
     const { totalItems } = useCart();
 
-    const [cantidadCompras, setCantidadCompras] = useState(0);
     const [cantidadFavoritos, setCantidadFavoritos] = useState(0);
     const [cantidadCarrito, setCantidadCarrito] = useState(0);
+    const [cantidadCompras, setCantidadCompras] = useState(0);
 
-    // Cargar compras del usuario desde el backend
-    useEffect(() => {
-        const cargarCompras = async () => {
-            try {
-                const ventas = await obtenerHistorialCompras();
-                setCantidadCompras(ventas.length);
-            } catch (error) {
-                console.error("Error al cargar las compras:", error);
-                setCantidadCompras(0);
-            }
-        };
+    const [passwordActual, setPasswordActual] = useState("");
+    const [passwordNueva, setPasswordNueva] = useState("");
+    const [passwordConfirmar, setPasswordConfirmar] = useState("");
 
-        if (user?.id) {
-            cargarCompras();
-        }
-    }, [user?.id]);
+    const [mensajePassword, setMensajePassword] = useState("");
+    const [errorPassword, setErrorPassword] = useState("");
+    const [cargandoPassword, setCargandoPassword] = useState(false);
 
-    // Actualizar favoritos y carrito
     useEffect(() => {
         setCantidadFavoritos(favoritos.length);
         setCantidadCarrito(totalItems);
     }, [favoritos, totalItems]);
+
+    useEffect(() => {
+        const cargarCompras = async () => {
+            try {
+                const compras = await obtenerHistorialCompras();
+                setCantidadCompras(Array.isArray(compras) ? compras.length : 0);
+            } catch (error) {
+                console.error("Error al cargar las compras:", error);
+            }
+        };
+
+        cargarCompras();
+    }, []);
+
+    const handleCambiarPassword = async (
+        e: React.FormEvent<HTMLFormElement>
+    ) => {
+        e.preventDefault();
+
+        setMensajePassword("");
+        setErrorPassword("");
+
+        if (!passwordActual || !passwordNueva || !passwordConfirmar) {
+            setErrorPassword("Todos los campos son obligatorios.");
+            return;
+        }
+
+        if (passwordNueva.length < 8 || passwordNueva.length > 72) {
+            setErrorPassword(
+                "La nueva contraseña debe tener entre 8 y 72 caracteres."
+            );
+            return;
+        }
+
+        if (!/[A-Za-z]/.test(passwordNueva) || !/\d/.test(passwordNueva)) {
+            setErrorPassword(
+                "La nueva contraseña debe contener al menos una letra y un número."
+            );
+            return;
+        }
+
+        if (passwordNueva !== passwordConfirmar) {
+            setErrorPassword(
+                "La nueva contraseña y su confirmación no coinciden."
+            );
+            return;
+        }
+
+        if (passwordActual === passwordNueva) {
+            setErrorPassword(
+                "La nueva contraseña debe ser diferente a la actual."
+            );
+            return;
+        }
+
+        try {
+            setCargandoPassword(true);
+
+            const respuesta = await cambiarPasswordPerfil(
+                passwordActual,
+                passwordNueva,
+                passwordConfirmar
+            );
+
+            setMensajePassword(
+                respuesta.message || "Contraseña actualizada correctamente."
+            );
+
+            setPasswordActual("");
+            setPasswordNueva("");
+            setPasswordConfirmar("");
+
+        } catch (error: any) {
+            console.error("Error al cambiar la contraseña:", error);
+
+            const mensaje =
+                error.response?.data?.message ||
+                error.response?.data?.success?.message?.value ||
+                "No se pudo cambiar la contraseña. Inténtalo nuevamente.";
+
+            setErrorPassword(
+                mensaje.toLowerCase().includes("contraseña actual")
+                    ? "La contraseña actual es incorrecta."
+                    : mensaje
+            );
+
+        } finally {
+            setCargandoPassword(false);
+        }
+    };
 
     return (
         <div className="profile-page">
@@ -86,7 +168,6 @@ export default function Profile() {
                     </div>
 
                 </form>
-
             </section>
 
             {/* RESUMEN DE CUENTA */}
@@ -99,7 +180,6 @@ export default function Profile() {
 
                 <div className="profile-summary-grid">
 
-                    {/* COMPRAS */}
                     <div className="summary-card purchases">
                         <div>
                             <h3>Compras</h3>
@@ -108,7 +188,6 @@ export default function Profile() {
                         </div>
                     </div>
 
-                    {/* FAVORITOS */}
                     <div className="summary-card favorites">
                         <div>
                             <h3>Favoritos</h3>
@@ -117,7 +196,6 @@ export default function Profile() {
                         </div>
                     </div>
 
-                    {/* CARRITO */}
                     <div className="summary-card cart">
                         <div>
                             <h3>Carrito</h3>
@@ -127,25 +205,25 @@ export default function Profile() {
                     </div>
 
                 </div>
-
             </section>
 
             {/* CAMBIAR CONTRASEÑA */}
             <section className="profile-card password-card">
 
                 <div className="profile-card-header">
-
                     <div>
                         <h2>Cambiar contraseña</h2>
-
                         <p>
-                            Mantén tu cuenta segura actualizando
-                            tu contraseña periódicamente.
+                            Mantén tu cuenta segura actualizando tu contraseña
+                            periódicamente.
                         </p>
                     </div>
                 </div>
 
-                <form className="profile-form">
+                <form
+                    className="profile-form"
+                    onSubmit={handleCambiarPassword}
+                >
 
                     <div className="profile-group">
                         <label>Contraseña actual</label>
@@ -154,6 +232,9 @@ export default function Profile() {
                             type="password"
                             name="passwordActual"
                             placeholder="Ingrese su contraseña actual"
+                            value={passwordActual}
+                            onChange={(e) => setPasswordActual(e.target.value)}
+                            autoComplete="current-password"
                             required
                         />
                     </div>
@@ -165,6 +246,9 @@ export default function Profile() {
                             type="password"
                             name="passwordNueva"
                             placeholder="Ingrese su nueva contraseña"
+                            value={passwordNueva}
+                            onChange={(e) => setPasswordNueva(e.target.value)}
+                            autoComplete="new-password"
                             required
                         />
                     </div>
@@ -176,21 +260,42 @@ export default function Profile() {
                             type="password"
                             name="passwordConfirmar"
                             placeholder="Confirme su nueva contraseña"
+                            value={passwordConfirmar}
+                            onChange={(e) =>
+                                setPasswordConfirmar(e.target.value)
+                            }
+                            autoComplete="new-password"
                             required
                         />
                     </div>
 
+                    {mensajePassword && (
+                        <p className="password-success">
+                            {mensajePassword}
+                        </p>
+                    )}
+
+                    {errorPassword && (
+                        <p className="password-error">
+                            {errorPassword}
+                        </p>
+                    )}
+
                     <div className="profile-actions">
+
                         <button
-                            type="button"
+                            type="submit"
                             className="profile-btn primary"
+                            disabled={cargandoPassword}
                         >
-                            Cambiar contraseña
+                            {cargandoPassword
+                                ? "Actualizando..."
+                                : "Cambiar contraseña"}
                         </button>
+
                     </div>
 
                 </form>
-
             </section>
 
             {/* REGRESAR */}
