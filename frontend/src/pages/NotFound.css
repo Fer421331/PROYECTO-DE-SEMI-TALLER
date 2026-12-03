@@ -1,0 +1,141 @@
+.error-page {
+    width: 100%;
+    min-height: 75vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 48px 20px;
+    background: var(--axume-cream);
+}
+
+.error-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 52px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: var(--axume-white);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+}
+
+.error-icon {
+    width: 76px;
+    height: 76px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    font-size: 38px;
+    font-weight: 700;
+}
+
+.error-icon-404 {
+    color: var(--axume-green);
+    background: rgba(0, 128, 80, 0.10);
+}
+
+.error-code {
+    color: var(--axume-green);
+    font-size: 76px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -4px;
+    margin-bottom: 14px;
+}
+
+.error-card h1 {
+    margin: 0 0 14px;
+    color: var(--axume-text);
+    font-size: 28px;
+    font-weight: 750;
+}
+
+.error-description {
+    max-width: 420px;
+    margin: 0 0 12px;
+    color: var(--axume-text);
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.error-help {
+    max-width: 420px;
+    margin: 0 0 30px;
+    color: #858585;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.error-actions {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.error-button {
+    min-height: 46px;
+    padding: 12px 22px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 650;
+    transition: all 0.2s ease;
+}
+
+.error-button-primary {
+    color: var(--axume-white);
+    background: var(--axume-green);
+    border: 1px solid var(--axume-green);
+}
+
+.error-button-primary:hover {
+    filter: brightness(0.9);
+    transform: translateY(-2px);
+}
+
+.error-button-secondary {
+    color: var(--axume-green);
+    background: transparent;
+    border: 1px solid var(--axume-green);
+}
+
+.error-button-secondary:hover {
+    color: var(--axume-white);
+    background: var(--axume-green);
+}
+
+@media (max-width: 600px) {
+    .error-page {
+        min-height: 70vh;
+        padding: 30px 16px;
+    }
+
+    .error-card {
+        padding: 38px 22px;
+    }
+
+    .error-code {
+        font-size: 64px;
+    }
+
+    .error-card h1 {
+        font-size: 23px;
+    }
+
+    .error-actions {
+        flex-direction: column;
+    }
+
+    .error-button {
+        width: 100%;
+    }
+}

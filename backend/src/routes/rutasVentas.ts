@@ -8,6 +8,7 @@ import {
   actualizarVenta,
   eliminarVenta,
   checkoutCarrito,
+  obtenerHistorialUsuario,
 } from "../controllers/venta/controladorVentas.js";
 
 const router: Router = Router();
@@ -148,6 +149,7 @@ router.post(
 
 router.get("/all", obtenerVentas);
 router.get("/one", [validarVentaId], obtenerVentaPorId);
+router.get("/historial", obtenerHistorialUsuario);
 
 // Checkout: carrito -> venta, inventario, vaciar carrito y correo
 router.post(

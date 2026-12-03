@@ -13,8 +13,6 @@ import {
 
 const router: Router = Router();
 
-router.use(verificarToken);
-
 // Obtener todas las categorías
 router.get('/all', obtenerCategorias);
 
@@ -30,6 +28,8 @@ router.get(
   ],
   obtenerCategoriaPorId
 );
+
+router.use(verificarToken);
 
 // Crear categoría
 router.post(

@@ -92,7 +92,7 @@ export const obtenerCarritoDetallePorId = async (
         .status(404)
         .json(errorResponse("Detalle del carrito no encontrado"));
     }
-    return res.json(successResponse(detalle, 'Detalle del carrito encontrado'));
+    return res.json(successResponse(detalle, "Detalle del carrito encontrado"));
   } catch (error) {
     return manejarError(
       error,
@@ -111,27 +111,60 @@ export const crearCarritoDetalle = async (
     return res.status(400).json({ errors: errors.array() });
   }
 
-  const carrito_id = Number(req.body.carrito_id);
+  // usercod: del token (req.user) o del body como fallback
+  const usercod = Number((req as any).user?.usercod ?? req.body.usercod);
   const producto_id = Number(req.body.producto_id);
   const cantidad = Number(req.body.cantidad);
+  const carrito_idBody = req.body.carrito_id
+    ? Number(req.body.carrito_id)
+    : null;
+
+  if (!usercod) {
+    return res
+      .status(401)
+      .json(errorResponse("No se pudo identificar al usuario"));
+  }
 
   try {
     const { detalle, creado } = await DB_LACTAXUME.transaction(async (t) => {
-      const carrito = await Carrito.findByPk(carrito_id, { transaction: t });
+      // 1) Resolver carrito: por id (admin) o activo del usuario
+      let carrito = carrito_idBody
+        ? await Carrito.findByPk(carrito_idBody, { transaction: t })
+        : await Carrito.findOne({
+            where: { usercod, carrito_estado: "ACT" },
+            transaction: t,
+            lock: t.LOCK.UPDATE,
+          });
+
       if (!carrito) {
-        throw new ErrorNegocio(404, "El carrito no existe");
+        // Opción A: crear carrito activo automáticamente
+        carrito = await Carrito.create(
+          {
+            usercod,
+            carrito_estado: "ACT",
+            carrito_fecha_creacion: new Date(),
+            carrito_fecha_actualizacion: new Date(),
+          },
+          { transaction: t },
+        );
+        // Opción B (si prefieres 404):
+        // throw new ErrorNegocio(404, 'No tienes un carrito activo');
       }
+
       if (String(carrito.carrito_estado).trim() !== "ACT") {
         throw new ErrorNegocio(409, "El carrito no está activo");
       }
+      // Seguridad: si vino carrito_id, verificar que sea del usuario
+      if (Number(carrito.usercod) !== usercod) {
+        throw new ErrorNegocio(403, "El carrito no pertenece al usuario");
+      }
 
+      // 2) Producto (igual que antes)
       const producto = await Producto.findByPk(producto_id, {
         transaction: t,
         lock: t.LOCK.UPDATE,
       });
-      if (!producto) {
-        throw new ErrorNegocio(404, "El producto no existe");
-      }
+      if (!producto) throw new ErrorNegocio(404, "El producto no existe");
       if (
         String(producto.producto_activo).trim() !== "ACT" ||
         String(producto.producto_estado).trim() !== "ACT"
@@ -139,8 +172,9 @@ export const crearCarritoDetalle = async (
         throw new ErrorNegocio(409, "El producto no está disponible");
       }
 
+      // 3) Merge de cantidad si ya existe el detalle
       const existente = await CarritoDetalle.findOne({
-        where: { carrito_id, producto_id },
+        where: { carrito_id: carrito.carrito_id, producto_id },
         transaction: t,
       });
 
@@ -169,7 +203,7 @@ export const crearCarritoDetalle = async (
 
       const nuevo = await CarritoDetalle.create(
         {
-          carrito_id,
+          carrito_id: carrito.carrito_id,
           producto_id,
           cantidad: cantidadTotal,
           precio_unitario: precio,

@@ -37,15 +37,20 @@ export default function Favorites() {
         return `/${ruta}`;
     };
 
-    const manejarAgregarCarrito = (p: (typeof favoritos)[number]) => {
 
-        const agregado = agregarAlCarrito(p);
-
-        setMensaje(
-            agregado
-                ? `${p.nombre} se agregó al carrito.`
-                : `Ya agregaste todo el stock disponible de ${p.nombre}.`
-        );
+    const manejarAgregarCarrito = async (
+        p: (typeof favoritos)[number]
+    ) => {
+        try {
+            await agregarAlCarrito(p.id);
+            setMensaje(`${p.nombre} se agregó al carrito.`);
+        } catch (error: unknown) {
+            setMensaje(
+                error instanceof Error
+                    ? error.message
+                    : "No se pudo agregar el producto."
+            );
+        }
 
         setTimeout(() => setMensaje(""), 2500);
     };

@@ -1,57 +1,29 @@
-import { useEffect, useState } from "react";
+import { useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 
 export interface UsuarioSesion {
-    nombre: string;
-    [clave: string]: unknown;
-}
-
-const EVENTO = "auth-change";
-
-function leerUsuario(): UsuarioSesion | null {
-    try {
-        const token = localStorage.getItem("token");
-        const raw = localStorage.getItem("usuario");
-
-        if (!token || !raw) return null;
-
-        return JSON.parse(raw);
-    } catch {
-        return null;
-    }
-}
-
-// Llamar desde el Login cuando el inicio de sesión sea exitoso
-export function guardarSesion(token: string, usuario: UsuarioSesion) {
-    localStorage.setItem("token", token);
-    localStorage.setItem("usuario", JSON.stringify(usuario));
-    window.dispatchEvent(new Event(EVENTO));
-}
-
-export function cerrarSesion() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("usuario");
-    window.dispatchEvent(new Event(EVENTO));
+  nombre?: string;
+  [clave: string]: unknown;
 }
 
 export function useAuth() {
+  const context = useContext(AuthContext);
 
-    const [usuario, setUsuario] = useState<UsuarioSesion | null>(leerUsuario);
+  if (!context) {
+    throw new Error(
+      "useAuth debe utilizarse dentro de un AuthProvider."
+    );
+  }
 
-    useEffect(() => {
+  return {
+    // Propiedades originales
+    ...context,
 
-        const actualizar = () => setUsuario(leerUsuario());
-
-        window.addEventListener(EVENTO, actualizar);
-        window.addEventListener("storage", actualizar);
-
-        return () => {
-            window.removeEventListener(EVENTO, actualizar);
-            window.removeEventListener("storage", actualizar);
-        };
-
-    }, []);
-
-    return { usuario, estaLogueado: usuario !== null, cerrarSesion };
+    // Compatibilidad con el segundo sistema
+    usuario: context.user,
+    estaLogueado: context.isAuthenticated,
+    cerrarSesion: context.logout,
+  };
 }
 
 export default useAuth;

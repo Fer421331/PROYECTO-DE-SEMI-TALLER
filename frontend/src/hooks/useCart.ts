@@ -22,9 +22,13 @@ export function useCart() {
 
     useEffect(() => {
         localStorage.setItem(CLAVE, JSON.stringify(carrito));
+
+        // Avisar que el carrito cambió
+        window.dispatchEvent(new Event("carritoActualizado"));
+
     }, [carrito]);
 
-    // Devuelve false si ya no hay stock suficiente
+    // Agregar producto al carrito
     const agregarAlCarrito = (producto: ProductoGuardado): boolean => {
 
         const existente = carrito.find((i) => i.id === producto.id);
@@ -45,7 +49,15 @@ export function useCart() {
         return true;
     };
 
-    const totalItems = carrito.reduce((suma, i) => suma + i.cantidad, 0);
+    // Calcular total de unidades
+    const totalItems = carrito.reduce(
+        (suma, i) => suma + i.cantidad,
+        0
+    );
 
-    return { carrito, agregarAlCarrito, totalItems };
+    return {
+        carrito,
+        agregarAlCarrito,
+        totalItems
+    };
 }

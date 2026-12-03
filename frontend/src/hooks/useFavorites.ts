@@ -28,6 +28,10 @@ export function useFavorites() {
 
     useEffect(() => {
         localStorage.setItem(CLAVE, JSON.stringify(favoritos));
+
+        // Avisar que los favoritos cambiaron
+        window.dispatchEvent(new Event("favoritosActualizados"));
+
     }, [favoritos]);
 
     const esFavorito = (id: number) =>
@@ -42,8 +46,15 @@ export function useFavorites() {
     };
 
     const quitarFavorito = (id: number) => {
-        setFavoritos((actuales) => actuales.filter((f) => f.id !== id));
+        setFavoritos((actuales) =>
+            actuales.filter((f) => f.id !== id)
+        );
     };
 
-    return { favoritos, esFavorito, alternarFavorito, quitarFavorito };
+    return {
+        favoritos,
+        esFavorito,
+        alternarFavorito,
+        quitarFavorito
+    };
 }

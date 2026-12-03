@@ -11,10 +11,10 @@ import {
 
 const router: Router = Router();
 
-router.use(verificarToken);
+//router.use(verificarToken);
 
 // Obtener todos los usuarios
-router.get('/all', obtenerUsuarios);
+router.get('/all', verificarToken, obtenerUsuarios);
 
 // Obtener usuario por código
 router.get(
@@ -27,6 +27,7 @@ router.get(
       .isInt({ min: 1 })
       .withMessage('El código de usuario debe ser un entero positivo'),
   ],
+  verificarToken,
   obtenerUsuarioPorId
 );
 
@@ -69,7 +70,7 @@ router.post(
       .matches(/\d/)
       .withMessage('La contraseña debe incluir al menos un número'),
 
-    body('userpswdest')
+    /*body('userpswdest')
       .optional()
       .isIn(['ACT', 'INA'])
       .withMessage('El estado de la contraseña debe ser ACT o INA'),
@@ -87,17 +88,17 @@ router.post(
     body('usertipo')
       .optional()
       .isIn(['ADM', 'CLI'])
-      .withMessage('El tipo de usuario debe ser ADM o CLI'),
+      .withMessage('El tipo de usuario debe ser ADM o CLI'),*/
 
     body().custom((_, { req }) => {
       const camposPermitidos = [
         'useremail',
         'username',
         'password',
-        'userpswdest',
+        /*'userpswdest',
         'userpswdexp',
         'userest',
-        'usertipo',
+        'usertipo',*/
       ];
 
       const desconocidos = Object.keys(req.body ?? {}).filter(
@@ -193,6 +194,7 @@ router.put(
       return true;
     }),
   ],
+  verificarToken,
   actualizarUsuario
 );
 
@@ -207,6 +209,7 @@ router.delete(
       .isInt({ min: 1 })
       .withMessage('El código de usuario debe ser un entero positivo'),
   ],
+  verificarToken,
   eliminarUsuario
 );
 

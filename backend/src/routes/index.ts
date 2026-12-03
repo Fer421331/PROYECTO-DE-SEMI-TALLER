@@ -1,5 +1,3 @@
-// index.ts
-
 import { Router } from "express";
 
 //import rolesRoutes from './roles.routes.js';
@@ -26,11 +24,20 @@ import ventaDetalleRoutes from "./rutasVentaDetalle.js";
 import ventasRoutes from "./rutasVentas.js";
 import rolesUsuariosRoutes from "./rutasRolesUsuarios.js";
 import cambioPasswordRoutes from "./rutasCambioPassword.js";
-import { login } from "../controllers/auth/auth.controller.js";
+import {
+  login,
+  obtenerMisPermisos,
+} from "../controllers/auth/auth.controller.js";
+import { verificarToken } from "../config/auth.middleware.js";
 
-const router: Router = Router({ caseSensitive: true, strict: true });
-
+const router: Router = Router();
 router.post("/auth/login", login);
+
+router.get(
+  "/auth/permissions",
+  verificarToken,
+  obtenerMisPermisos
+);
 
 router.use("/roles", rolesRoutes);
 router.use("/bitacora", bitacoraRoutes);
@@ -55,4 +62,5 @@ router.use("/venta-detalle", ventaDetalleRoutes);
 router.use("/ventas", ventasRoutes);
 router.use("/roles-usuarios", rolesUsuariosRoutes);
 router.use("/cambio-password", cambioPasswordRoutes);
+
 export default router;

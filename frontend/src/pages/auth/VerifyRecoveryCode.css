@@ -171,9 +171,35 @@
     font-size: 11px
 }
 
-.ax-code-resend a {
+.ax-code-resend a,
+.ax-code-resend button {
     color: var(--axume-green);
-    font-weight: 800
+    font-weight: 800;
+}
+
+.ax-code-resend button {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.ax-code-resend button:hover {
+    text-decoration: underline;
+}
+
+.ax-code-resend button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.ax-code-success {
+    margin-top: 12px;
+    color: var(--axume-green);
+    font-size: 11px;
+    line-height: 1.5;
 }
 
 .ax-code-hint {

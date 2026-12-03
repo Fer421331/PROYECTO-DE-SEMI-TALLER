@@ -6,144 +6,201 @@ import { useAuth } from "../../hooks/useAuth";
 
 export default function Navbar() {
 
-    const navigate = useNavigate();
-    const { usuario, estaLogueado, cerrarSesion } = useAuth();
+  const navigate = useNavigate();
 
-    const [menuAbierto, setMenuAbierto] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+  const {
+    usuario,
+    estaLogueado,
+    cerrarSesion,
+    roles,
+    isLoading
+  } = useAuth();
 
-    // Cerrar el menú al hacer clic fuera
-    useEffect(() => {
+  const datosUsuario = usuario as unknown as Record<string, unknown> | null;
 
-        const clicFuera = (e: MouseEvent) => {
-            if (
-                menuRef.current &&
-                !menuRef.current.contains(e.target as Node)
-            ) {
-                setMenuAbierto(false);
-            }
-        };
+  const esAdministrador = estaLogueado && roles.includes("ADM");
 
-        document.addEventListener("mousedown", clicFuera);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-        return () => document.removeEventListener("mousedown", clicFuera);
+  useEffect(() => {
 
-    }, []);
-
-    const manejarCerrarSesion = () => {
-        cerrarSesion();
+    const clicFuera = (e: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target as Node)
+      ) {
         setMenuAbierto(false);
-        navigate("/");
+      }
     };
 
-    const nombre = usuario?.nombre ?? "";
-    const inicial = nombre.trim().charAt(0).toUpperCase();
+    document.addEventListener("mousedown", clicFuera);
 
-    const claseLink = ({ isActive }: { isActive: boolean }) =>
-        isActive ? "navbar-link active" : "navbar-link";
+    return () => document.removeEventListener("mousedown", clicFuera);
 
-    return (
+  }, []);
 
-        <header className="navbar">
+  const manejarCerrarSesion = () => {
+    cerrarSesion();
+    setMenuAbierto(false);
+    navigate("/");
+  };
 
-            <div className="navbar-container">
+  const nombre = String(
+    datosUsuario?.nombre ??
+    datosUsuario?.name ??
+    datosUsuario?.username ??
+    datosUsuario?.nombre_usuario ??
+    "Mi cuenta"
+  );
 
-                <Link to="/" className="navbar-logo">
+  const inicial = nombre.trim().charAt(0).toUpperCase();
 
-                    <span className="navbar-logo-title">
-                        Lácteos <span>Axúme</span>
-                    </span>
+  const claseLink = ({ isActive }: { isActive: boolean }) =>
+    isActive ? "navbar-link active" : "navbar-link";
 
-                    <small>
-                        Calidad que nace <span>de lo natural</span>
-                    </small>
+  return (
 
-                </Link>
+    <header className="navbar">
 
-                <nav className="navbar-links">
+      <div className="navbar-container">
 
-                    <NavLink to="/" end className={claseLink}>
-                        Inicio
-                    </NavLink>
+        <Link to="/" className="navbar-logo">
 
-                    <NavLink to="/catalog" className={claseLink}>
-                        Catálogo
-                    </NavLink>
+          <span className="navbar-logo-title">
+            Lácteos <span>Axúme</span>
+          </span>
 
-                    <NavLink to="/favorites" className={claseLink}>
-                        Favoritos
-                    </NavLink>
+          <small>
+            Calidad que nace <span>de lo natural</span>
+          </small>
 
-                     <NavLink to="/cart" className={claseLink}>
-                        Carrito
-                    </NavLink>
+        </Link>
 
-                </nav>
+        <nav className="navbar-links">
 
-                <div className="navbar-actions">
-                    {estaLogueado ? (
+          <NavLink to="/" end className={claseLink}>
+            Inicio
+          </NavLink>
 
-                        <div className="navbar-user" ref={menuRef}>
+          <NavLink to="/catalog" className={claseLink}>
+            Catálogo
+          </NavLink>
 
-                            <button
-                                type="button"
-                                className="navbar-user-button"
-                                onClick={() => setMenuAbierto((v) => !v)}
-                                aria-expanded={menuAbierto}
-                            >
+          {estaLogueado && (
+            <>
+              <NavLink to="/favorites" className={claseLink}>
+                Favoritos
+              </NavLink>
 
-                                <span className="navbar-avatar">
-                                    {inicial}
-                                </span>
+              <NavLink to="/cart" className={claseLink}>
+                Carrito
+              </NavLink>
 
-                                <span className="navbar-user-name">
-                                    {nombre}
-                                </span>
+              <NavLink to="/history" className={claseLink}>
+                Historial de compras
+              </NavLink>
 
-                            </button>
+              {esAdministrador && (
+                <NavLink to="/admin/panel" className={claseLink}>
+                  Panel administrativo
+                </NavLink>
+              )}
+            </>
+          )}
 
-                            {menuAbierto && (
+        </nav>
 
-                                <div className="navbar-dropdown">
+        <div className="navbar-actions">
 
-                                    <div className="navbar-dropdown-header">
-                                        <strong>{nombre}</strong>
-                                        <span>Sesión iniciada</span>
-                                    </div>
+          {!isLoading && (
+            estaLogueado ? (
 
-                                    <Link
-                                        to="/favorites"
-                                        onClick={() => setMenuAbierto(false)}
-                                    >
-                                        Mis favoritos
-                                    </Link>
+              <div className="navbar-user" ref={menuRef}>
 
-                                    <button
-                                        type="button"
-                                        onClick={manejarCerrarSesion}
-                                    >
-                                        Cerrar sesión
-                                    </button>
+                <button
+                  type="button"
+                  className="navbar-user-button"
+                  onClick={() => setMenuAbierto((v) => !v)}
+                  aria-expanded={menuAbierto}
+                >
 
-                                </div>
+                  <span className="navbar-avatar">
+                    {inicial}
+                  </span>
 
-                            )}
+                  <span className="navbar-user-name">
+                    {nombre}
+                  </span>
 
-                        </div>
+                </button>
 
-                    ) : (
+                {menuAbierto && (
 
-                        <Link to="/login" className="navbar-login">
-                            Iniciar sesión
-                        </Link>
+                  <div className="navbar-dropdown">
 
+                    <div className="navbar-dropdown-header">
+                      <strong>{nombre}</strong>
+                      <span>Sesión iniciada</span>
+                    </div>
+
+                    <Link
+                      to="/profile"
+                      onClick={() => setMenuAbierto(false)}
+                    >
+                      Mi perfil
+                    </Link>
+
+                    <Link
+                      to="/favorites"
+                      onClick={() => setMenuAbierto(false)}
+                    >
+                      Mis favoritos
+                    </Link>
+
+                    {esAdministrador && (
+                      <Link
+                        to="/admin/panel"
+                        onClick={() => setMenuAbierto(false)}
+                      >
+                        Panel administrativo
+                      </Link>
                     )}
 
-                </div>
+                    <button
+                      type="button"
+                      onClick={manejarCerrarSesion}
+                    >
+                      Cerrar sesión
+                    </button>
 
-            </div>
+                  </div>
 
-        </header>
+                )}
 
-    );
+              </div>
+
+            ) : (
+
+              <>
+                <Link to="/login" className="navbar-login">
+                  Iniciar sesión
+                </Link>
+
+                <Link to="/register" className="navbar-login">
+                  Crear cuenta
+                </Link>
+              </>
+
+            )
+          )}
+
+        </div>
+
+      </div>
+
+    </header>
+
+  );
+
 }

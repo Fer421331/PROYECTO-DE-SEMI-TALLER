@@ -1,6 +1,6 @@
-import { Router } from 'express';
-import { body, query } from 'express-validator';
-import { verificarToken } from '../config/auth.middleware.js';
+import { Router } from "express";
+import { body, query } from "express-validator";
+import { verificarToken } from "../config/auth.middleware.js";
 
 import {
   obtenerCarritoDetalle,
@@ -8,7 +8,7 @@ import {
   crearCarritoDetalle,
   actualizarCarritoDetalle,
   eliminarCarritoDetalle,
-} from '../controllers/carritodetalle/controladorCarritoDetalle.js';
+} from "../controllers/carritodetalle/controladorCarritoDetalle.js";
 
 const router: Router = Router();
 
@@ -17,66 +17,67 @@ router.use(verificarToken);
 const MAX_INT = 2147483647;
 const MAX_CANTIDAD = 10000;
 
-const validarId = query('id')
+const validarId = query("id")
   .notEmpty()
-  .withMessage('El ID es obligatorio')
+  .withMessage("El ID es obligatorio")
   .isInt({ min: 1, max: MAX_INT })
-  .withMessage('El ID debe ser un número entero positivo');
+  .withMessage("El ID debe ser un número entero positivo");
 
 const soloCampos = (permitidos: string[]) =>
   body().custom((_, { req }) => {
-    const desconocidos = Object.keys(req.body ?? {}).filter((c) => !permitidos.includes(c));
+    const desconocidos = Object.keys(req.body ?? {}).filter(
+      (c) => !permitidos.includes(c),
+    );
     if (desconocidos.length > 0) {
-      throw new Error(`Campos no permitidos: ${desconocidos.join(', ')}`);
+      throw new Error(`Campos no permitidos: ${desconocidos.join(", ")}`);
     }
     return true;
   });
 
-const validarCantidad = body('cantidad')
+const validarCantidad = body("cantidad")
   .notEmpty()
-  .withMessage('La cantidad es obligatoria')
+  .withMessage("La cantidad es obligatoria")
   .bail()
   .isInt({ min: 1, max: MAX_CANTIDAD })
   .withMessage(`La cantidad debe ser un entero entre 1 y ${MAX_CANTIDAD}`);
 
 // Obtener todos los detalles
-router.get('/all', obtenerCarritoDetalle);
+router.get("/all", obtenerCarritoDetalle);
 
 // Obtener detalle por ID
-router.get('/one', [validarId], obtenerCarritoDetallePorId);
+router.get("/one", [validarId], obtenerCarritoDetallePorId);
 
 // Crear detalle (precio y subtotal los calcula el servidor)
 router.post(
-  '/',
+  "/",
   [
-    body('carrito_id')
-      .notEmpty()
-      .withMessage('El carrito es obligatorio')
-      .bail()
+    body("usercod")
+      .optional()
       .isInt({ min: 1, max: MAX_INT })
-      .withMessage('El carrito debe ser un entero positivo válido'),
+      .withMessage("usercod debe ser un entero positivo"),
 
-    body('producto_id')
+    body("producto_id")
       .notEmpty()
-      .withMessage('El producto es obligatorio')
+      .withMessage("El producto es obligatorio")
       .bail()
       .isInt({ min: 1, max: MAX_INT })
-      .withMessage('El producto debe ser un entero positivo válido'),
+      .withMessage("El producto debe ser un entero positivo válido"),
 
     validarCantidad,
-    soloCampos(['carrito_id', 'producto_id', 'cantidad']),
+
+    soloCampos(["usercod", "producto_id", "cantidad", "carrito_id"]),
   ],
-  crearCarritoDetalle
+  crearCarritoDetalle,
 );
 
 // Actualizar cantidad
 router.put(
-  '/',
-  [validarId, validarCantidad, soloCampos(['cantidad'])],
-  actualizarCarritoDetalle
+  "/",
+  [validarId, validarCantidad, soloCampos(["cantidad"])],
+  actualizarCarritoDetalle,
 );
 
 // Eliminar detalle
-router.delete('/', [validarId], eliminarCarritoDetalle);
+router.delete("/", [validarId], eliminarCarritoDetalle);
 
 export default router;

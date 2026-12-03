@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Home from "./pages/home/Home";
@@ -39,118 +40,281 @@ import VerifyRecoveryCode from "./pages/auth/VerifyRecoveryCode";
 import ProductsImages from "./pages/products images/ProductsImages";
 import Categories from "./pages/admin/Categories/Categories";
 import CategorieDetail from "./pages/admin/Categories/CategorieDetail";
-import ProtectedRoute from "./components/common/ProtectedRoute";
+import Unauthorized from "./pages/Unauthorized";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-
         <Navbar />
-        <Routes>
-          {/* Ruta principal */}
-          <Route path="/" element={<Home />} />
 
-          {/* Autenticación */}
+        <Routes>
+          {/* RUTAS PÚBLICAS */}
+
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/verify-recovery-code" element={<VerifyRecoveryCode />} />
-
-          {/* Catálogo */}
           <Route path="/catalog" element={<Catalog />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-recovery-code" element={<VerifyRecoveryCode />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Productos */}
-          <Route path="/admin/productos" element={<ProductList />} />
-          <Route path="/admin/productos/detalle" element={<ProductDetail />} />
+          {/* ACCESO DENEGADO */}
 
-          {/* Categorías */}
+          <Route
+            path="/unauthorized"
+            element={<Unauthorized />}
+          />
+
+          {/* RUTAS PROTEGIDAS POR AUTENTICACIÓN */}
+
           <Route element={<ProtectedRoute />}>
-            <Route path="/admin/categories" element={<Categories />} />
+
+            {/* Compras */}
+
+            <Route path="/cart" element={<Cart />} />
+
+            <Route path="/checkout" element={<Checkout />} />
+
+            <Route path="/payment" element={<Payment />} />
+
+            <Route
+              path="/purchase-confirmation"
+              element={<PurchaseConfirmation />}
+            />
+
+            {/* Perfil */}
+
+            <Route path="/profile" element={<Profile />} />
+
+            <Route path="/history" element={<History />} />
+
+            <Route path="/favorites" element={<Favorites />} />
+
+            {/* Direcciones */}
+
+            <Route path="/address" element={<Address />} />
+
+            <Route
+              path="/address/detail"
+              element={<AddressDetail />}
+            />
+          </Route>
+
+          {/* RUTAS ADMINISTRATIVAS CON PERMISOS */}
+
+          {/* PRODUCTOS */}
+
+          <Route
+            element={<ProtectedRoute permission="PRODUCTOS" />}
+          >
+            <Route
+              path="/admin/productos"
+              element={<ProductList />}
+            />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute permission="PRODUCTOS_DETALLE" />}
+          >
+            <Route
+              path="/admin/productos/detalle"
+              element={<ProductDetail />}
+            />
+          </Route>
+
+          {/* CATEGORÍAS */}
+
+          <Route
+            element={<ProtectedRoute permission="CATEGORIAS" />}
+          >
+            <Route
+              path="/admin/categories"
+              element={<Categories />}
+            />
+
+            <Route
+              path="/categories"
+              element={<Categories />}
+            />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute permission="CATEGORIAS_DETALLE" />}
+          >
             <Route
               path="/admin/categories/detail"
               element={<CategorieDetail />}
             />
           </Route>
 
-          {/* Administración */}
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/panel" element={<Panel />} />
-
-          {/* Ventas */}
-          <Route
-            path="/admin/sales"
-            element={<SalesList />}
-          />
+          {/* VENTAS */}
 
           <Route
-            path="/admin/sales/:venta_id"
-            element={<SaleDetail />}
-          />
+            element={<ProtectedRoute permission="VENTAS" />}
+          >
+            <Route
+              path="/admin/sales"
+              element={<SalesList />}
+            />
+          </Route>
 
-          <Route path="/admin/bitacora" element={<Bitacora />} />
+          <Route
+            element={<ProtectedRoute permission="VENTAS_DETALLE" />}
+          >
+            <Route
+              path="/admin/sales/:venta_id"
+              element={<SaleDetail />}
+            />
+          </Route>
 
-          <Route element={<ProtectedRoute />}>
+          {/* FUNCIONES */}
+
+          <Route
+            element={<ProtectedRoute permission="FUNCIONES" />}
+          >
             <Route
               path="/admin/functions"
               element={<Functions />}
             />
+          </Route>
 
+          <Route
+            element={<ProtectedRoute permission="FUNCIONES_DETALLE" />}
+          >
             <Route
               path="/admin/functions/detail"
               element={<FunctionDetail />}
             />
           </Route>
 
-          {/* Roles */}
-          <Route path="/admin/roles" element={<RolesList />} />
+          {/* ROLES */}
 
           <Route
-            path="/admin/roles/detail"
-            element={<RolesDetail />}
-          />
+            element={<ProtectedRoute permission="ROLES" />}
+          >
+            <Route
+              path="/admin/roles"
+              element={<RolesList />}
+            />
+          </Route>
 
-          <Route path="/admin/users" element={<Users />} />
-          <Route path="/admin/user-roles" element={<UserRoles />} />
+          <Route
+            element={<ProtectedRoute permission="ROLES_DETALLE" />}
+          >
+            <Route
+              path="/admin/roles/detail"
+              element={<RolesDetail />}
+            />
+          </Route>
 
-          <Route path="/admin/functions-roles" element={<FunctionsRoles />} />
-          <Route path="/admin/functions-roles/detail" element={<FunctionsRolesDetail />} />
+          {/* USUARIOS */}
+
+          <Route
+            element={<ProtectedRoute permission="USUARIOS" />}
+          >
+            <Route
+              path="/admin/users"
+              element={<Users />}
+            />
+          </Route>
+
+          {/* FUNCIONES DE ROLES */}
+
+          <Route
+            element={<ProtectedRoute permission="FUNCIONES_ROLES" />}
+          >
+            <Route
+              path="/admin/functions-roles"
+              element={<FunctionsRoles />}
+            />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute permission="FUNCIONES_ROLES_DETALLE" />}
+          >
+            <Route
+              path="/admin/functions-roles/detail"
+              element={<FunctionsRolesDetail />}
+            />
+          </Route>
+
+          {/* MÓDULOS SIN FUNCIÓN REGISTRADA EN LOS INSERT */}
+
+          {/* Dashboard */}
+          <Route
+            element={<ProtectedRoute permission="DASHBOARD" />}
+          >
+            <Route
+              path="/admin/dashboard"
+              element={<AdminDashboard />}
+            />
+          </Route>
+
+          {/* Panel */}
+          <Route
+            element={<ProtectedRoute permission="PANEL" />}
+          >
+            <Route
+              path="/admin/panel"
+              element={<Panel />}
+            />
+          </Route>
+
+          {/* Bitácora */}
+          <Route
+            element={<ProtectedRoute permission="BITACORA" />}
+          >
+            <Route
+              path="/admin/bitacora"
+              element={<Bitacora />}
+            />
+          </Route>
+
+          {/* Roles de usuarios */}
+          <Route
+            element={<ProtectedRoute permission="ROLES_USUARIOS" />}
+          >
+            <Route
+              path="/admin/user-roles"
+              element={<UserRoles />}
+            />
+          </Route>
 
           {/* Rutas de entrega */}
-          <Route path="/admin/delivery-routes" element={<DeliveryRoutesList />} />
-
           <Route
-            path="/admin/delivery-routes/new"
-            element={<DeliveryRoutesDetail />}
-          />
+            element={<ProtectedRoute permission="RUTAS_ENTREGA" />}
+          >
+            <Route
+              path="/admin/delivery-routes"
+              element={<DeliveryRoutesList />}
+            />
 
-          <Route
-            path="/admin/delivery-routes/:id"
-            element={<DeliveryRoutesDetail />}
-          />
+            <Route
+              path="/admin/delivery-routes/new"
+              element={<DeliveryRoutesDetail />}
+            />
+
+            <Route
+              path="/admin/delivery-routes/:id"
+              element={<DeliveryRoutesDetail />}
+            />
+          </Route>
 
           {/* Imágenes de productos */}
-          <Route path="/admin/product-images" element={<ProductsImages />} />
-
-          {/* Compras */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/categories" element={<Categories />} />
-            <Route path="/carrito" element={<Cart />} />
+          <Route
+            element={<ProtectedRoute permission="IMAGENES_PRODUCTOS" />}
+          >
+            <Route
+              path="/admin/product-images"
+              element={<ProductsImages />}
+            />
           </Route>
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/payment" element={<Payment />} />
-          <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
 
-          {/* Perfil */}
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/history" element={<History />} />
-          <Route path="/favorites" element={<Favorites />} />
+          {/* RUTA PARA PÁGINAS INEXISTENTES */}
 
-          {/* Direcciones */}
-          <Route path="/address" element={<Address />} />
-          <Route path="/address/detail" element={<AddressDetail />} />
-
+          <Route path="*" element={<NotFound />} />
         </Routes>
 
         <Footer />
