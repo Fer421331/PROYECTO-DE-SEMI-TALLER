@@ -1,10 +1,6 @@
-
 import { google } from 'googleapis';
 
-import {
-  oauth2Client,
-  cargarTokens,
-} from '../config/googleOAuth.js';
+import { oauth2Client, cargarTokens } from '../config/googleOAuth.js';
 
 import { Readable } from 'node:stream';
 
@@ -22,29 +18,24 @@ const verificarAutorizacion = async (): Promise<void> => {
   const autorizado = await cargarTokens();
 
   if (!autorizado) {
-    throw new Error(
-      'Google Drive no está autorizado. Visita /auth/google'
-    );
+    throw new Error('Google Drive no está autorizado. Visita /auth/google');
   }
 
   if (!oauth2Client.credentials.refresh_token) {
-    throw new Error(
-      'No existe un refresh token de Google Drive'
-    );
+    throw new Error('No existe un refresh token de Google Drive');
   }
 };
 
 // Subir imagen
 export const subirImagenDrive = async (
-  archivo: Express.Multer.File
+  archivo: Express.Multer.File,
 ): Promise<ImagenDrive> => {
-
   await verificarAutorizacion();
 
   const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
 
   if (!folderId) {
- throw new Error('No se ha configurado el ID de la carpeta de Google Drive');
+    throw new Error('No se ha configurado el ID de la carpeta de Google Drive');
   }
 
   const respuesta = await drive.files.create({
@@ -66,34 +57,35 @@ export const subirImagenDrive = async (
     throw new Error('Google Drive no devolvió el ID de la imagen');
   }
 
-  try {
-    await drive.permissions.create({
-      fileId,
-      requestBody: {
-        type: 'anyone',
-        role: 'reader',
-      },
-    });
+  // Ya no hace falta volver el archivo público: la API lo sirve ella misma.
+  return {
+    fileId,
+    url: `https://drive.google.com/file/d/${fileId}/view`, // referencia informativa
+  };
+};
 
-    return {
-      fileId,
-      url: `https://drive.google.com/uc?export=view&id=${fileId}`,
-    };
+// Leer imagen para servirla desde la API
+export const obtenerStreamImagenDrive = async (
+  fileId: string,
+): Promise<{ stream: Readable; mimeType: string }> => {
+  await verificarAutorizacion();
 
-  } catch (error) {
- await drive.files.delete({ fileId }).catch(() => undefined);
-    throw error;
-  }
+  const meta = await drive.files.get({ fileId, fields: 'mimeType' });
+
+  const respuesta = await drive.files.get(
+    { fileId, alt: 'media' },
+    { responseType: 'stream' },
+  );
+
+  return {
+    stream: respuesta.data as Readable,
+    mimeType: meta.data.mimeType ?? 'image/jpeg',
+  };
 };
 
 // Eliminar imagen
-export const eliminarImagenDrive = async (
-  fileId: string
-): Promise<void> => {
-
+export const eliminarImagenDrive = async (fileId: string): Promise<void> => {
   await verificarAutorizacion();
 
-  await drive.files.delete({
-    fileId,
-  });
+  await drive.files.delete({ fileId });
 };

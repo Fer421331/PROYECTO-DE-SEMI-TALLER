@@ -467,7 +467,7 @@ export default function UserRoles() {
                     disabled={saving}
                     onClick={() => navigate("/admin/users")}
                 >
-                    ← Regresar
+                    Regresar
                 </button>
 
             </div>

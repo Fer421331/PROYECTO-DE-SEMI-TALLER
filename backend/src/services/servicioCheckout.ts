@@ -7,6 +7,7 @@ import VentaDetalle from "../models/modeloVentaDetalle.js";
 import InventarioMovimiento from "../models/modeloInventarioMovimiento.js";
 import Producto from "../models/modeloProducto.js";
 import Usuario from "../models/Usuario.model.js";
+import DireccionUsuario from "../models/modeloDireccionUsuario.js";
 import { enviarFacturaPorCorreo } from "./correo.service.js";
 
 const CARRITO_ACTIVO = "ACT"; // estado del carrito abierto (confirma tu valor real)
@@ -25,7 +26,7 @@ export class ErrorNegocio extends Error {
 
 interface DatosCheckout {
   usercod: number;
-  direccion_id: number;
+  direccion_texto: string; // antes: direccion_id
   metodo_pago_id: number;
   observaciones?: string | null;
 }
@@ -42,10 +43,17 @@ const deCentavos = (c: number): number => c / 100;
 export async function procesarCompraDelCarrito(
   datos: DatosCheckout,
 ): Promise<ResultadoCheckout> {
-  const { usercod, direccion_id, metodo_pago_id, observaciones } = datos;
+  const { usercod, direccion_texto, metodo_pago_id, observaciones } = datos;
 
-  // ---------- 1) TRANSACCIÓN: venta + inventario + vaciar carrito ----------
+  const textoDireccion = direccion_texto?.trim();
+  if (!textoDireccion) {
+    throw new ErrorNegocio("Escribe tu dirección de envío");
+  }
+
+  // ---------- 1) TRANSACCIÓN: dirección + venta + inventario + vaciar carrito ----------
   const resultado = await DB_LACTAXUME.transaction(async (t: Transaction) => {
+    const ahora = new Date();
+
     // Carrito activo del usuario (bloqueado para evitar doble checkout)
     const carrito = await Carrito.findOne({
       where: { usercod, carrito_estado: CARRITO_ACTIVO },
@@ -132,13 +140,36 @@ export async function procesarCompraDelCarrito(
     const impuestoC = Math.round((subtotalC - descuentoC) * TASA_IMPUESTO);
     const totalC = subtotalC + impuestoC - descuentoC; // cumple validarTotales
 
+    // ----- Dirección: se guarda el texto libre y la venta usa su id -----
+    const usuarioDir = await Usuario.findByPk(usercod, { transaction: t });
+
+    const direccion = await DireccionUsuario.create(
+      {
+        usercod,
+        direccion_alias: "Checkout",
+        direccion_texto: textoDireccion,
+        direccion_receptor: usuarioDir?.username ?? null,
+        direccion_telefono: null,
+        direccion_departamento: null,
+        direccion_ciudad: null,
+        id_ruta: null,
+        direccion_detalle: textoDireccion, // columna NOT NULL
+        direccion_referencia: null,
+        direccion_predeterminada: false,
+        direccion_estado: "ACT",
+        direccion_fecha_creacion: ahora,
+        direccion_fecha_actualizacion: ahora,
+      },
+      { transaction: t },
+    );
+
     // ----- Venta -----
     const venta = await Venta.create(
       {
         usercod,
-        direccion_id,
+        direccion_id: direccion.direccion_id,
         metodo_pago_id,
-        venta_fecha: new Date(),
+        venta_fecha: ahora,
         venta_subtotal: deCentavos(subtotalC).toFixed(2),
         venta_impuesto: deCentavos(impuestoC).toFixed(2),
         venta_descuento: deCentavos(descuentoC).toFixed(2),
@@ -164,7 +195,6 @@ export async function procesarCompraDelCarrito(
     );
 
     // ----- Inventario: movimientos + actualizar stock -----
-    const ahora = new Date();
     await InventarioMovimiento.bulkCreate(
       lineas.map((l) => ({
         producto_id: l.item.producto_id,

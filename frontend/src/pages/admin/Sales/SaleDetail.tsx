@@ -151,11 +151,6 @@ export default function SaleDetail() {
                         </div>
 
                         <div className="sale-detail-info-item">
-                            <span>Dirección (ID)</span>
-                            <strong>{venta.direccion_id}</strong>
-                        </div>
-
-                        <div className="sale-detail-info-item">
                             <span>Estado</span>
 
                             <strong>
@@ -164,6 +159,15 @@ export default function SaleDetail() {
                                 >
                                     {estadoTexto(venta.venta_estado)}
                                 </span>
+                            </strong>
+                        </div>
+
+                        <div className="sale-detail-info-item sale-detail-full">
+                            <span>Dirección de envío</span>
+
+                            <strong>
+                                {venta.direccion_texto ||
+                                    `ID ${venta.direccion_id}`}
                             </strong>
                         </div>
 

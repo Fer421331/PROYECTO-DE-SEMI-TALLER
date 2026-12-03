@@ -4,14 +4,12 @@ import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import {
   Carrito,
   CarritoDetalle,
-  DireccionUsuario,
   MetodoPago,
   PAYPAL_METODO_ID,
   checkoutCarrito,
   deleteDetalle,
   getCarritoActivoPorUsuario,
   getDetallesPorCarrito,
-  getDireccionesPorUsuario,
   getMetodosPago,
   updateCantidadDetalle,
 } from "./carrito.service";
@@ -25,16 +23,16 @@ const HNL_USD_RATE = 24.7;
 export default function CartCheckout() {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const irAlCatalogo = () => navigate("/catalog");
 
   const usercod = Number(user?.id ?? 0);
 
   const [carrito, setCarrito] = useState<Carrito | null>(null);
   const [detalles, setDetalles] = useState<CarritoDetalle[]>([]);
   const [metodosPago, setMetodosPago] = useState<MetodoPago[]>([]);
-  const [direcciones, setDirecciones] = useState<DireccionUsuario[]>([]);
 
   const [metodoPagoId, setMetodoPagoId] = useState<number | "">("");
-  const [direccionId, setDireccionId] = useState<number | "">("");
+  const [direccionTexto, setDireccionTexto] = useState("");
   const [observaciones, setObservaciones] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -54,25 +52,27 @@ export default function CartCheckout() {
   // PayPal no soporta HNL: se cobra en USD
   const totalUsd = useMemo(() => (total / HNL_USD_RATE).toFixed(2), [total]);
 
+  const direccionLista = direccionTexto.trim().length > 0;
+
   const formListo =
     !loading &&
     !!carrito &&
     detalles.length > 0 &&
-    !!direccionId &&
+    direccionLista &&
     !!metodoPagoId;
 
   // Ref con los datos más recientes para los callbacks de PayPal
   // (evita closures obsoletos dentro de los botones)
   const datosRef = useRef({
     usercod,
-    direccionId,
+    direccionTexto,
     metodoPagoId,
     observaciones,
     totalUsd,
   });
   datosRef.current = {
     usercod,
-    direccionId,
+    direccionTexto,
     metodoPagoId,
     observaciones,
     totalUsd,
@@ -103,21 +103,6 @@ export default function CartCheckout() {
       setMetodosPago(mps);
       if (mps.length > 0) {
         setMetodoPagoId((prev) => (prev === "" ? mps[0].metodo_pago_id : prev));
-      }
-
-      // 3) Direcciones reales del usuario
-      const dirs = await getDireccionesPorUsuario(usercod);
-      setDirecciones(dirs);
-      if (dirs.length > 0) {
-        setDireccionId((prev) => {
-          if (prev !== "") return prev;
-          const predeterminada = dirs.find((d) => d.direccion_predeterminada);
-          return predeterminada
-            ? predeterminada.direccion_id
-            : dirs[0].direccion_id;
-        });
-      } else {
-        setDireccionId("");
       }
     } catch (err: unknown) {
       setError(
@@ -203,12 +188,8 @@ export default function CartCheckout() {
       setError("El carrito está vacío.");
       return;
     }
-    if (!direccionId) {
-      setError(
-        direcciones.length === 0
-          ? "No tienes direcciones registradas. Agrega una para continuar."
-          : "Selecciona una dirección de envío.",
-      );
+    if (!direccionLista) {
+      setError("Escribe tu dirección de envío.");
       return;
     }
     if (!metodoPagoId) {
@@ -220,7 +201,7 @@ export default function CartCheckout() {
     try {
       const { correoEnviado } = await checkoutCarrito({
         usercod,
-        direccion_id: Number(direccionId),
+        direccion_texto: direccionTexto.trim(),
         metodo_pago_id: Number(metodoPagoId),
         venta_observaciones: observaciones.trim() || undefined,
       });
@@ -253,7 +234,7 @@ export default function CartCheckout() {
     try {
       const { correoEnviado } = await checkoutCarrito({
         usercod: d.usercod,
-        direccion_id: Number(d.direccionId),
+        direccion_texto: d.direccionTexto.trim(),
         metodo_pago_id: Number(d.metodoPagoId),
         venta_observaciones: obs,
       });
@@ -337,37 +318,28 @@ export default function CartCheckout() {
             <section className="categories-card">
               <div className="card-title">
                 <h3>Finalizar compra</h3>
-                <p>Elige tu dirección, método de pago y confirma el pedido.</p>
+                <p>Escribe tu dirección, elige el método de pago y confirma.</p>
               </div>
 
-              <form onSubmit={handleCheckout} className="category-form">
+              <form
+                id="checkout-form"
+                onSubmit={handleCheckout}
+                className="category-form"
+              >
                 <div className="form-group">
-                  <label htmlFor="direccion_id">Dirección de envío *</label>
-                  <select
-                    id="direccion_id"
-                    value={direccionId}
-                    onChange={(e) =>
-                      setDireccionId(
-                        e.target.value === "" ? "" : Number(e.target.value),
-                      )
-                    }
-                    disabled={
-                      guardando || loading || !carrito || detalles.length === 0
-                    }
-                  >
-                    <option value="">Seleccione una dirección</option>
-                    {direcciones.map((d) => (
-                      <option key={d.direccion_id} value={d.direccion_id}>
-                        {d.direccion_alias} — {d.direccion_ciudad}
-                        {d.direccion_predeterminada ? " (Predeterminada)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                  {!loading && direcciones.length === 0 && (
-                    <span className="char-count" style={{ color: "#b71c1c" }}>
-                      No tienes direcciones registradas.
-                    </span>
-                  )}
+                  <label htmlFor="direccion_texto">Dirección de envío *</label>
+                  <textarea
+                    id="direccion_texto"
+                    value={direccionTexto}
+                    onChange={(e) => setDireccionTexto(e.target.value)}
+                    placeholder="Ej: Barrio El Centro, 2 cuadras al norte de la iglesia, casa blanca..."
+                    maxLength={250}
+                    rows={3}
+                    disabled={guardando}
+                  />
+                  <span className="char-count">
+                    {direccionTexto.length}/250
+                  </span>
                 </div>
 
                 <div className="form-group">
@@ -411,117 +383,6 @@ export default function CartCheckout() {
                     disabled={guardando}
                   />
                   <span className="char-count">{observaciones.length}/450</span>
-                </div>
-
-                <div className="form-group">
-                  <label>Total</label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={`L ${total.toFixed(2)}`}
-                    aria-live="polite"
-                  />
-                </div>
-
-                <div className="form-buttons">
-                  {esPaypal ? (
-                    <div style={{ width: "100%" }}>
-                      {!formListo && (
-                        <span className="char-count">
-                          Completa la dirección y revisa tu carrito para pagar.
-                        </span>
-                      )}
-                      <PayPalScriptProvider
-                        options={{
-                          clientId: PAYPAL_CLIENT_ID,
-                          currency: "USD",
-                          intent: "capture",
-                        }}
-                      >
-                        <PayPalButtons
-                          style={{ layout: "vertical", label: "pay" }}
-                          disabled={!formListo || guardando}
-                          // Re-crea los botones cuando cambia algo relevante
-                          forceReRender={[totalUsd, direccionId, formListo]}
-                          onClick={(_data, actions) => {
-                            setError("");
-                            setSuccess("");
-                            if (!datosRef.current.direccionId) {
-                              setError("Selecciona una dirección de envío.");
-                              return actions.reject();
-                            }
-                            if (Number(datosRef.current.totalUsd) <= 0) {
-                              setError("El total debe ser mayor a 0.");
-                              return actions.reject();
-                            }
-                            return actions.resolve();
-                          }}
-                          createOrder={(_data, actions) =>
-                            actions.order.create({
-                              intent: "CAPTURE",
-                              purchase_units: [
-                                {
-                                  description: "Compra en tienda",
-                                  amount: {
-                                    currency_code: "USD",
-                                    value: datosRef.current.totalUsd,
-                                  },
-                                },
-                              ],
-                            })
-                          }
-                          onApprove={async (_data, actions) => {
-                            if (!actions.order) return;
-                            setGuardando(true);
-                            setSuccess("Confirmando tu pago con PayPal...");
-                            try {
-                              const captura = await actions.order.capture();
-                              if (captura.status !== "COMPLETED") {
-                                throw new Error(
-                                  "El pago no pudo completarse o fue rechazado.",
-                                );
-                              }
-                              await finalizarCompraPaypal(captura.id as string);
-                            } catch (err: unknown) {
-                              setSuccess("");
-                              setError(
-                                err instanceof Error
-                                  ? err.message
-                                  : "Error al confirmar el pago con PayPal",
-                              );
-                            } finally {
-                              setGuardando(false);
-                            }
-                          }}
-                          onCancel={() =>
-                            setError(
-                              "Cancelaste el pago en PayPal. Tu carrito sigue intacto.",
-                            )
-                          }
-                          onError={() =>
-                            setError(
-                              "Ocurrió un error con PayPal. Intenta de nuevo.",
-                            )
-                          }
-                        />
-                      </PayPalScriptProvider>
-                    </div>
-                  ) : (
-                    <button
-                      type="submit"
-                      className="category-button"
-                      disabled={
-                        guardando ||
-                        loading ||
-                        !carrito ||
-                        detalles.length === 0 ||
-                        !direccionId ||
-                        !metodoPagoId
-                      }
-                    >
-                      {textoBoton}
-                    </button>
-                  )}
                 </div>
               </form>
             </section>
@@ -608,6 +469,137 @@ export default function CartCheckout() {
                   </table>
                 </div>
               )}
+
+              {/* TOTAL */}
+              <div className="form-group" style={{ marginTop: 16 }}>
+                <label>Total</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={`L ${total.toFixed(2)}`}
+                  aria-live="polite"
+                />
+              </div>
+
+              {/* CHECKOUT / PAYPAL + REGRESAR, lado a lado */}
+              <div
+                className="form-buttons"
+                style={{
+                  marginTop: 16,
+                  display: "flex",
+                  gap: 12,
+                  alignItems: "flex-start",
+                  flexWrap: "wrap",
+                }}
+              >
+                {esPaypal ? (
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    {!formListo && (
+                      <span className="char-count">
+                        Escribe la dirección y revisa tu carrito para pagar.
+                      </span>
+                    )}
+                    <PayPalScriptProvider
+                      options={{
+                        clientId: PAYPAL_CLIENT_ID,
+                        currency: "USD",
+                        intent: "capture",
+                      }}
+                    >
+                      <PayPalButtons
+                        style={{ layout: "vertical", label: "pay" }}
+                        disabled={!formListo || guardando}
+                        // Re-crea los botones cuando cambia algo relevante
+                        forceReRender={[totalUsd, direccionLista, formListo]}
+                        onClick={(_data, actions) => {
+                          setError("");
+                          setSuccess("");
+                          if (!datosRef.current.direccionTexto.trim()) {
+                            setError("Escribe tu dirección de envío.");
+                            return actions.reject();
+                          }
+                          if (Number(datosRef.current.totalUsd) <= 0) {
+                            setError("El total debe ser mayor a 0.");
+                            return actions.reject();
+                          }
+                          return actions.resolve();
+                        }}
+                        createOrder={(_data, actions) =>
+                          actions.order.create({
+                            intent: "CAPTURE",
+                            purchase_units: [
+                              {
+                                description: "Compra en tienda",
+                                amount: {
+                                  currency_code: "USD",
+                                  value: datosRef.current.totalUsd,
+                                },
+                              },
+                            ],
+                          })
+                        }
+                        onApprove={async (_data, actions) => {
+                          if (!actions.order) return;
+                          setGuardando(true);
+                          setSuccess("Confirmando tu pago con PayPal...");
+                          try {
+                            const captura = await actions.order.capture();
+                            if (captura.status !== "COMPLETED") {
+                              throw new Error(
+                                "El pago no pudo completarse o fue rechazado.",
+                              );
+                            }
+                            await finalizarCompraPaypal(captura.id as string);
+                          } catch (err: unknown) {
+                            setSuccess("");
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : "Error al confirmar el pago con PayPal",
+                            );
+                          } finally {
+                            setGuardando(false);
+                          }
+                        }}
+                        onCancel={() =>
+                          setError(
+                            "Cancelaste el pago en PayPal. Tu carrito sigue intacto.",
+                          )
+                        }
+                        onError={() =>
+                          setError(
+                            "Ocurrió un error con PayPal. Intenta de nuevo.",
+                          )
+                        }
+                      />
+                    </PayPalScriptProvider>
+                  </div>
+                ) : (
+                  <button
+                    type="submit"
+                    form="checkout-form"
+                    className="category-button"
+                    disabled={
+                      guardando ||
+                      loading ||
+                      !carrito ||
+                      detalles.length === 0 ||
+                      !direccionLista ||
+                      !metodoPagoId
+                    }
+                  >
+                    {textoBoton}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="Cart-back"
+                  onClick={irAlCatalogo}
+                >
+                  Regresar al catálogo
+                </button>
+              </div>
             </section>
           </div>
         </div>
