@@ -193,7 +193,7 @@ export default function Users() {
                                                         handleAdministrarRoles(usuario)
                                                     }
                                                 >
-                                                    ⚙ Administrar roles
+                                                    Administrar roles
                                                 </button>
 
                                             </td>
@@ -244,7 +244,7 @@ export default function Users() {
                     className="users-back"
                     onClick={handleBack}
                 >
-                    ← Regresar
+                    Regresar
                 </button>
 
             </div>

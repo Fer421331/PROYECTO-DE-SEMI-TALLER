@@ -260,7 +260,7 @@ export default function VerifyRecoveryCode() {
             </section>
             {/*
             <footer className="ax-code-footer">
-                © 2026 Lácteos Axúme · Hecho con tradición.
+                2026 Lácteos Axúme · Hecho con tradición.
             </footer>
             */}
         </main>

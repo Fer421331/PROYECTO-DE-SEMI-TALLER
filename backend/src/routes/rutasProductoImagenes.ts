@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { body, query } from 'express-validator';
+import { body, param, query } from 'express-validator';
 
 import { verificarToken } from '../config/auth.middleware.js';
 import { subirArchivo } from '../config/multer.middleware.js';
@@ -9,13 +9,43 @@ import {
   obtenerProductoImagenes,
   obtenerProductoImagenePorId,
   eliminarProductoImagene,
+  verImagen,
 } from '../controllers/productoimagen/controladorProductoImagenes.js';
 
 const router: Router = Router();
 
+// ---------------------------------------------------------------
+// RUTAS PÚBLICAS (lectura): el navegador las pide con <img src>,
+// que no puede enviar el token en un encabezado.
+// Deben ir ANTES de router.use(verificarToken).
+// ---------------------------------------------------------------
+router.get(
+  '/file/:fileId',
+  [param('fileId').trim().notEmpty().isLength({ max: 100 })],
+  verImagen,
+);
+
+router.get('/all', obtenerProductoImagenes);
+
+router.get(
+  '/one',
+  [
+    query('id')
+      .notEmpty()
+      .withMessage('El ID es obligatorio')
+      .bail()
+      .isInt({ min: 1 })
+      .withMessage('El ID debe ser positivo'),
+  ],
+  obtenerProductoImagenePorId,
+);
+
+// ---------------------------------------------------------------
+// RUTAS PROTEGIDAS (escritura)
+// ---------------------------------------------------------------
 router.use(verificarToken);
 
-//Subida de imagen
+// Subida de imagen
 router.post(
   '/upload',
   subirArchivo.single('imagen'),
@@ -48,28 +78,8 @@ router.post(
       .isIn(['ACT', 'INA'])
       .withMessage('El estado debe ser ACT o INA'),
   ],
-
-  subirCrearProductoImagen
+  subirCrearProductoImagen,
 );
-
-router.get(
-  '/all',
-  obtenerProductoImagenes
-);
-
-router.get(
-  '/one',
-  [
-    query('id')
-      .notEmpty()
-      .withMessage('El ID es obligatorio')
-      .bail()
-      .isInt({ min: 1 })
-      .withMessage('El ID debe ser positivo'),
-  ],
-  obtenerProductoImagenePorId
-);
-
 
 router.delete(
   '/delete',
@@ -81,7 +91,7 @@ router.delete(
       .isInt({ min: 1 })
       .withMessage('El ID debe ser positivo'),
   ],
-  eliminarProductoImagene
+  eliminarProductoImagene,
 );
 
 export default router;

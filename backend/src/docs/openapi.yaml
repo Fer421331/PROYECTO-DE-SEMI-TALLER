@@ -4120,6 +4120,13 @@
                                       "minimum": 1,
                                       "example": 1,
                                     },
+                                    "direccion_texto":
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 250,
+                                      "example": "Barrio El Centro, 2 cuadras al norte de la iglesia"
+                                     },
                                   "metodo_pago_id":
                                     {
                                       "type": "integer",
@@ -4156,7 +4163,7 @@
                                         {
                                           "venta_id": 1,
                                           "usercod": 1,
-                                          "direccion_id": 1,
+                                          "direccion_texto": 1,
                                           "metodo_pago_id": 1,
                                           "venta_subtotal": "290.00",
                                           "venta_impuesto": "42.75",

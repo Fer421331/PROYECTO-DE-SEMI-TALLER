@@ -139,12 +139,18 @@ export const checkoutCarrito = async (
   }
 
   try {
-    const { usercod, direccion_id, metodo_pago_id, venta_observaciones } =
-      req.body;
+    // El usuario sale del token, no del body, para que nadie pueda
+    // hacer checkout con el carrito de otra persona.
+    const usuario = req.user as { Id?: number };
+    if (!usuario?.Id) {
+      return res.status(401).json(errorResponse("Usuario no identificado"));
+    }
+
+    const { direccion_texto, metodo_pago_id, venta_observaciones } = req.body;
 
     const { venta, correoEnviado } = await procesarCompraDelCarrito({
-      usercod: Number(usercod),
-      direccion_id: Number(direccion_id),
+      usercod: Number(usuario.Id),
+      direccion_texto: String(direccion_texto).trim(),
       metodo_pago_id: Number(metodo_pago_id),
       observaciones: venta_observaciones,
     });
@@ -158,13 +164,16 @@ export const checkoutCarrito = async (
         ),
       );
   } catch (error) {
+    // Errores de negocio (carrito vacío, sin stock, etc.): 400 en vez de 500
     if (error instanceof ErrorNegocio) {
+      return res.status(400).json(errorResponse(error.message));
     }
     const msg =
       error instanceof Error ? error.message : "Error al procesar la compra";
     return res.status(500).json(errorResponse(msg));
   }
 };
+
 export const obtenerHistorialUsuario = async (
   req: Request,
   res: Response,

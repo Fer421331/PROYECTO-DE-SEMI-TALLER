@@ -5,6 +5,7 @@ import { verificarToken } from '../config/auth.middleware.js';
 
 import {
   obtenerDireccionesUsuario,
+  obtenerMisDirecciones,
   obtenerDireccionesUsuarioPorId,
   crearDireccionesUsuario,
   actualizarDireccionesUsuario,
@@ -13,12 +14,13 @@ import {
 
 const router: Router = Router();
 
+// Todas las rutas requieren autenticación
 router.use(verificarToken);
 
-// Obtener todas las direcciones
-router.get('/all', obtenerDireccionesUsuario);
+// Obtener las direcciones del usuario autenticado
+router.get('/all', obtenerMisDirecciones);
 
-// Obtener una dirección por ID
+// Obtener una dirección específica
 router.get(
   '/one',
   [
@@ -28,19 +30,14 @@ router.get(
       .isInt({ min: 1 })
       .withMessage('El ID debe ser un número entero positivo'),
   ],
-  obtenerDireccionesUsuarioPorId
+  obtenerDireccionesUsuarioPorId,
 );
 
-// Crear dirección
+// Crear una dirección
+// usercod se obtiene del token, no del frontend
 router.post(
   '/create',
   [
-    body('usercod')
-      .notEmpty()
-      .withMessage('El usuario es obligatorio')
-      .isInt({ min: 1 })
-      .withMessage('El usuario debe ser un número válido'),
-
     body('direccion_alias')
       .notEmpty()
       .withMessage('El alias es obligatorio')
@@ -83,6 +80,11 @@ router.post(
       .isString()
       .withMessage('La dirección detallada debe ser texto'),
 
+    body('direccion_texto')
+      .optional()
+      .isString()
+      .withMessage('La dirección debe ser texto'),
+
     body('direccion_referencia')
       .optional()
       .isString()
@@ -94,15 +96,15 @@ router.post(
       .withMessage('La dirección predeterminada debe ser true o false'),
 
     body('direccion_estado')
-    .notEmpty()
-    .withMessage('El estado es obligatorio')
-    .isIn(['ACT', 'INA'])
-    .withMessage('El estado debe ser ACT o INA'),
+      .notEmpty()
+      .withMessage('El estado es obligatorio')
+      .isIn(['ACT', 'INA'])
+      .withMessage('El estado debe ser ACT o INA'),
   ],
-  crearDireccionesUsuario
+  crearDireccionesUsuario,
 );
 
-// Actualizar dirección
+// Actualizar una dirección
 router.put(
   '/update',
   [
@@ -112,45 +114,35 @@ router.put(
       .isInt({ min: 1 })
       .withMessage('El ID debe ser un número entero positivo'),
 
-    body('usercod')
-      .optional()
-      .isInt({ min: 1 })
-      .withMessage('El usuario debe ser un número válido'),
-
     body('direccion_alias')
       .optional()
       .notEmpty()
       .withMessage('El alias no puede estar vacío')
-      .isString()
-      .withMessage('El alias debe ser texto'),
+      .isString(),
 
     body('direccion_receptor')
       .optional()
       .notEmpty()
       .withMessage('El receptor no puede estar vacío')
-      .isString()
-      .withMessage('El receptor debe ser texto'),
+      .isString(),
 
     body('direccion_telefono')
       .optional()
       .notEmpty()
       .withMessage('El teléfono no puede estar vacío')
-      .isString()
-      .withMessage('El teléfono debe ser texto'),
+      .isString(),
 
     body('direccion_departamento')
       .optional()
       .notEmpty()
       .withMessage('El departamento no puede estar vacío')
-      .isString()
-      .withMessage('El departamento debe ser texto'),
+      .isString(),
 
     body('direccion_ciudad')
       .optional()
       .notEmpty()
       .withMessage('La ciudad no puede estar vacía')
-      .isString()
-      .withMessage('La ciudad debe ser texto'),
+      .isString(),
 
     body('id_ruta')
       .optional()
@@ -161,8 +153,12 @@ router.put(
       .optional()
       .notEmpty()
       .withMessage('La dirección detallada no puede estar vacía')
+      .isString(),
+
+    body('direccion_texto')
+      .optional()
       .isString()
-      .withMessage('La dirección detallada debe ser texto'),
+      .withMessage('La dirección debe ser texto'),
 
     body('direccion_referencia')
       .optional()
@@ -175,16 +171,16 @@ router.put(
       .withMessage('La dirección predeterminada debe ser true o false'),
 
     body('direccion_estado')
-    .optional()
-    .notEmpty()
-    .withMessage('El estado no puede estar vacío')
-    .isIn(['ACT', 'INA'])
-    .withMessage('El estado debe ser ACT o INA'),
+      .optional()
+      .notEmpty()
+      .withMessage('El estado no puede estar vacío')
+      .isIn(['ACT', 'INA'])
+      .withMessage('El estado debe ser ACT o INA'),
   ],
-  actualizarDireccionesUsuario
+  actualizarDireccionesUsuario,
 );
 
-// Eliminar dirección
+// Eliminar una dirección
 router.delete(
   '/delete',
   [
@@ -194,7 +190,7 @@ router.delete(
       .isInt({ min: 1 })
       .withMessage('El ID debe ser un número entero positivo'),
   ],
-  eliminarDireccionesUsuario
+  eliminarDireccionesUsuario,
 );
 
 export default router;

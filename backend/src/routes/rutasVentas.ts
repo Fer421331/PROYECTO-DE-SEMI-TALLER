@@ -155,19 +155,19 @@ router.get("/historial", obtenerHistorialUsuario);
 router.post(
   "/checkout",
   [
+    // El controlador toma el usuario del token; usercod del body es opcional
     body("usercod")
-      .notEmpty()
-      .withMessage("El usuario es obligatorio")
-      .bail()
+      .optional()
       .isInt({ min: 1, max: 2147483647 })
       .withMessage("El usuario debe ser un entero positivo"),
 
-    body("direccion_id")
+    body("direccion_texto")
+      .trim()
       .notEmpty()
       .withMessage("La dirección es obligatoria")
       .bail()
-      .isInt({ min: 1, max: 2147483647 })
-      .withMessage("La dirección debe ser un entero positivo"),
+      .isLength({ max: 250 })
+      .withMessage("La dirección no puede superar los 250 caracteres"),
 
     body("metodo_pago_id")
       .notEmpty()

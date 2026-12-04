@@ -3,13 +3,14 @@ import { DB_LACTAXUME } from "../config/db.js";
 
 class DireccionUsuario extends Model {
   declare direccion_id: number;
+  declare direccion_texto: string | null;
   declare usercod: number;
   declare direccion_alias: string;
-  declare direccion_receptor: string;
-  declare direccion_telefono: string;
-  declare direccion_departamento: string;
-  declare direccion_ciudad: string;
-  declare id_ruta: number;
+  declare direccion_receptor: string | null;
+  declare direccion_telefono: string | null;
+  declare direccion_departamento: string | null;
+  declare direccion_ciudad: string | null;
+  declare id_ruta: number | null;
   declare direccion_detalle: string;
   declare direccion_referencia: string | null;
   declare direccion_predeterminada: boolean;
@@ -26,6 +27,10 @@ DireccionUsuario.init(
       autoIncrement: true,
       allowNull: false,
     },
+    direccion_texto: {
+      type: DataTypes.STRING(250),
+      allowNull: true,
+    },
     usercod: {
       type: DataTypes.BIGINT,
       allowNull: false,
@@ -36,23 +41,23 @@ DireccionUsuario.init(
     },
     direccion_receptor: {
       type: DataTypes.STRING(150),
-      allowNull: false,
+      allowNull: true,
     },
     direccion_telefono: {
       type: DataTypes.STRING(20),
-      allowNull: false,
+      allowNull: true,
     },
     direccion_departamento: {
       type: DataTypes.STRING(100),
-      allowNull: false,
+      allowNull: true,
     },
     direccion_ciudad: {
       type: DataTypes.STRING(100),
-      allowNull: false,
+      allowNull: true,
     },
     id_ruta: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
     },
     direccion_detalle: {
       type: DataTypes.TEXT,
@@ -65,10 +70,12 @@ DireccionUsuario.init(
     direccion_predeterminada: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
+      defaultValue: false,
     },
     direccion_estado: {
       type: DataTypes.CHAR(3),
       allowNull: false,
+      defaultValue: "ACT",
     },
     direccion_fecha_creacion: {
       type: DataTypes.DATE,
@@ -86,7 +93,7 @@ DireccionUsuario.init(
     tableName: "direcciones_usuario",
     modelName: "DireccionUsuario",
     timestamps: false,
-  }
+  },
 );
 
 export default DireccionUsuario;

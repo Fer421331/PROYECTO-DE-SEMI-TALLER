@@ -28,13 +28,14 @@ export interface Carrito {
 
 export interface DireccionUsuario {
   direccion_id: number;
+  direccion_texto?: string | null;
   usercod: number;
   direccion_alias: string;
-  direccion_receptor: string;
-  direccion_telefono: string;
-  direccion_departamento: string;
-  direccion_ciudad: string;
-  id_ruta: number;
+  direccion_receptor: string | null;
+  direccion_telefono: string | null;
+  direccion_departamento: string | null;
+  direccion_ciudad: string | null;
+  id_ruta: number | null;
   direccion_detalle: string;
   direccion_referencia: string | null;
   direccion_predeterminada: boolean;
@@ -45,7 +46,7 @@ export interface DireccionUsuario {
 
 export interface CheckoutPayload {
   usercod: number;
-  direccion_id: number;
+  direccion_texto: string;
   metodo_pago_id: number;
   venta_observaciones?: string;
 }
@@ -119,6 +120,8 @@ export const checkoutCarrito = async (
 };
 
 // ---------------- DIRECCIONES ----------------
+// Ya no se usan en el checkout (la dirección se escribe como texto).
+// Se conservan por si otra pantalla las necesita; puedes borrarlas si no.
 
 // Direcciones del usuario (filtradas en cliente, igual patrón que carrito)
 export const getDireccionesPorUsuario = async (
