@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import "./Catalog.css";
+import { publicApi } from "../../services/api";
 
 import {
   getProductosCatalogo,
@@ -25,6 +26,55 @@ interface ProductoCatalogo {
   precio: number;
   stock: number;
   imagen: string;
+  imagenes: string[];
+}
+
+const getImagenProxyUrl = (imagenId: number): string =>
+  `${publicApi.defaults.baseURL}/producto-imagenes/file?id=${imagenId}`;
+
+function ProductoCarrusel({ imagenes, nombre }: { imagenes: string[]; nombre: string }) {
+  const [indice, setIndice] = useState(0);
+  const [fallidas, setFallidas] = useState<string[]>([]);
+
+  const validas = imagenes.filter((src) => !fallidas.includes(src));
+
+  if (validas.length === 0) {
+    return <span className="catalog-no-image">Sin imagen</span>;
+  }
+
+  const actual = Math.min(indice, validas.length - 1);
+  const mover = (delta: number) =>
+    setIndice((actual + delta + validas.length) % validas.length);
+
+  return (
+    <div className="catalog-carousel">
+      <img
+        key={validas[actual]}
+        src={validas[actual]}
+        alt={`${nombre} (${actual + 1} de ${validas.length})`}
+        loading="lazy"
+        onError={() => setFallidas((prev) => [...prev, validas[actual]])}
+      />
+
+      {validas.length > 1 && (
+        <>
+          <button type="button" className="catalog-carousel-btn prev" aria-label="Imagen anterior" onClick={() => mover(-1)}>‹</button>
+          <button type="button" className="catalog-carousel-btn next" aria-label="Imagen siguiente" onClick={() => mover(1)}>›</button>
+          <div className="catalog-carousel-dots">
+            {validas.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-label={`Ir a la imagen ${i + 1}`}
+                className={i === actual ? "active" : ""}
+                onClick={() => setIndice(i)}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 export default function Catalog() {
@@ -103,10 +153,15 @@ export default function Catalog() {
             )
             .sort((a, b) => {
               if (a.imagen_principal === b.imagen_principal) {
-                return a.imagen_orden - b.imagen_orden;
+                if (a.imagen_orden !== b.imagen_orden) return a.imagen_orden - b.imagen_orden;
+                return a.imagen_id - b.imagen_id;
               }
               return a.imagen_principal ? -1 : 1;
-            });
+            })
+
+          const urlsImagenes = imagenesProducto.map((img) =>
+            getImagenProxyUrl(img.imagen_id),
+          );
 
           return {
             id: producto.producto_id,
@@ -117,7 +172,8 @@ export default function Catalog() {
             descripcion: producto.producto_descripcion ?? "",
             precio: Number(producto.producto_precio),
             stock: Number(producto.producto_stock),
-            imagen: imagenesProducto[0]?.imagen_ruta ?? "",
+            imagen: urlsImagenes[0] ?? "",
+            imagenes: urlsImagenes,
           };
         },
       );
@@ -129,7 +185,7 @@ export default function Catalog() {
             (item) =>
               item.categoria_id === categoria.categoria_id ||
               item.categoria_nombre.trim().toLowerCase() ===
-                categoria.categoria_nombre.trim().toLowerCase(),
+              categoria.categoria_nombre.trim().toLowerCase(),
           ),
       );
 
@@ -139,9 +195,9 @@ export default function Catalog() {
       console.error("ERROR AL CARGAR CATÁLOGO:", error);
       setError(
         error.response?.data?.message?.value ||
-          error.response?.data?.message ||
-          error.message ||
-          "No se pudieron cargar los productos.",
+        error.response?.data?.message ||
+        error.message ||
+        "No se pudieron cargar los productos.",
       );
     } finally {
       setCargando(false);
@@ -318,17 +374,10 @@ export default function Catalog() {
             <div className="catalog-product-card" key={producto.id}>
               {/* IMAGEN */}
               <div className="catalog-product-image">
-                {producto.imagen ? (
-                  <img
-                    src={obtenerRutaImagen(producto.imagen)}
-                    alt={producto.nombre}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <span className="catalog-no-image">Sin imagen</span>
-                )}
+                <ProductoCarrusel
+                  imagenes={producto.imagenes.map(obtenerRutaImagen)}
+                  nombre={producto.nombre}
+                />
               </div>
 
               {/* INFORMACIÓN */}

@@ -7,6 +7,7 @@ import {
     getCategorias,
     type Categoria,
 } from "../../services/products.service";
+import ProductImagesManager from "./ProductImagesManager";
 
 interface Producto {
     producto_id: number;
@@ -533,6 +534,13 @@ export default function ProductDetail() {
                     </div>
 
                 </form>
+
+                {!esNuevo && producto.producto_id > 0 && (
+                    <ProductImagesManager
+                        productoId={producto.producto_id}
+                        editable={esEditar}
+                    />
+                )}
 
             </div>
 

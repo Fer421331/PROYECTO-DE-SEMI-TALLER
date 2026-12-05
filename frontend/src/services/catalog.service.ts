@@ -70,10 +70,8 @@ export const getCategoriasCatalogo = async (): Promise<CatalogCategoria[]> => {
   return obtenerDatos(respuesta.data);
 };
 
-export const getImagenesCatalogo = async (): Promise<
-  CatalogProductoImagen[]
-> => {
-  const respuesta = await api.get("/producto-imagenes/all");
+export const getImagenesCatalogo = async (): Promise<CatalogProductoImagen[]> => {
+  const respuesta = await api.get("/producto-imagenes/public");
   return obtenerDatos(respuesta.data);
 };
 export const crearCarritoDetalle = async (
