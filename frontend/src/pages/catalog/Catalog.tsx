@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import "./Catalog.css";
@@ -14,10 +14,10 @@ import {
   type CatalogProductoImagen,
 } from "../../services/catalog.service";
 
+import BotonBack from "../../components/BotonBack/BotonBack";
 import { useFavorites } from "../../hooks/useFavorites";
 
-// La URL de la API normalmente termina en /api.
-// Ejemplo: http://localhost:3000/api
+// URL de la API
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
@@ -32,7 +32,6 @@ const obtenerRutaImagen = (ruta?: string | null): string => {
   }
 
   try {
-    // Convierte /api/... en http://localhost:3000/api/...
     return new URL(rutaLimpia, API_BASE_URL).toString();
   } catch (error) {
     console.error("No se pudo construir la URL de la imagen:", error);
@@ -87,16 +86,14 @@ export default function Catalog() {
     return true;
   };
 
-  useEffect(() => {
-    cargarCatalogo();
-  }, []);
-
-  const cargarCatalogo = async () => {
+  // Cargar productos, categorías e imágenes.
+  const cargarCatalogo = useCallback(async () => {
     try {
       setCargando(true);
       setError("");
 
-      const productosData: CatalogProducto[] = await getProductosCatalogo();
+      const productosData: CatalogProducto[] =
+        await getProductosCatalogo();
 
       if (!Array.isArray(productosData)) {
         throw new Error("La respuesta de productos no es un arreglo.");
@@ -126,18 +123,19 @@ export default function Catalog() {
         console.error("Error al consultar imágenes:", err);
       }
 
-      const productosCompletos: ProductoCatalogo[] = productosData.map(
-        (producto) => {
+      const productosCompletos: ProductoCatalogo[] =
+        productosData.map((producto) => {
           const categoria = categoriasData.find(
             (item) =>
-              Number(item.categoria_id) === Number(producto.categoria_id),
+              Number(item.categoria_id) === Number(producto.categoria_id)
           );
 
           const imagenesProducto = imagenesData
             .filter(
               (imagen) =>
-                Number(imagen.producto_id) === Number(producto.producto_id) &&
-                imagen.imagen_estado?.trim() === "ACT",
+                Number(imagen.producto_id) ===
+                  Number(producto.producto_id) &&
+                imagen.imagen_estado?.trim() === "ACT"
             )
             .sort((a, b) => {
               if (a.imagen_principal !== b.imagen_principal) {
@@ -160,18 +158,18 @@ export default function Catalog() {
             stock: Number(producto.producto_stock),
             imagen: obtenerRutaImagen(imagenPrincipal?.imagen_ruta),
           };
-        },
-      );
+        });
 
+      // Evitar categorías duplicadas.
       const categoriasUnicas = categoriasData.filter(
         (categoria, index, arreglo) =>
           index ===
           arreglo.findIndex(
             (item) =>
               item.categoria_id === categoria.categoria_id ||
-              item.categoria_nombre.trim().toLowerCase() ===
-                categoria.categoria_nombre.trim().toLowerCase(),
-          ),
+              item.categoria_nombre?.trim().toLowerCase() ===
+                categoria.categoria_nombre?.trim().toLowerCase()
+          )
       );
 
       setCategorias(categoriasUnicas);
@@ -186,18 +184,25 @@ export default function Catalog() {
         error.response?.data?.message?.value ||
           error.response?.data?.message ||
           error.message ||
-          "No se pudieron cargar los productos.",
+          "No se pudieron cargar los productos."
       );
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
 
+  useEffect(() => {
+    void cargarCatalogo();
+  }, [cargarCatalogo]);
+
+  // Filtrar y ordenar productos.
+  // La búsqueda comienza cuando se escriben al menos 3 caracteres.
   const productosFiltrados = productos
     .filter((producto) => {
-      const texto = busqueda.toLowerCase().trim();
+      const texto = busqueda.trim().toLowerCase();
 
       const coincideBusqueda =
+        texto.length < 3 ||
         producto.nombre.toLowerCase().includes(texto) ||
         producto.sku.toLowerCase().includes(texto) ||
         producto.categoria.toLowerCase().includes(texto);
@@ -234,6 +239,7 @@ export default function Catalog() {
       }
     });
 
+  // Preparar producto para guardar en favoritos.
   const aProductoGuardado = (p: ProductoCatalogo) => ({
     id: p.id,
     sku: p.sku,
@@ -245,11 +251,14 @@ export default function Catalog() {
     imagen: p.imagen,
   });
 
+  // Agregar producto al carrito.
   const manejarAgregarCarrito = async (p: ProductoCatalogo) => {
     if (!verificarAutenticacion()) return;
 
     if (!usercod) {
-      setMensaje("No se pudo identificar al usuario. Vuelve a iniciar sesión.");
+      setMensaje(
+        "No se pudo identificar al usuario. Vuelve a iniciar sesión."
+      );
       setTimeout(() => setMensaje(""), 2500);
       return;
     }
@@ -275,6 +284,7 @@ export default function Catalog() {
     setTimeout(() => setMensaje(""), 2500);
   };
 
+  // Marcar imagen como fallida.
   const marcarImagenFallida = (productoId: number) => {
     setImagenesFallidas((actuales) => ({
       ...actuales,
@@ -282,31 +292,58 @@ export default function Catalog() {
     }));
   };
 
+  const caracteresRestantes = 3 - busqueda.trim().length;
+
   return (
     <div className="catalog-page">
+
+      {/* Encabezado */}
       <div className="catalog-header">
         <h1>Catálogo de Productos</h1>
+
         <p>
           Descubre nuestra variedad de productos lácteos frescos y de calidad.
         </p>
       </div>
 
-      {mensaje && <div className="catalog-toast">{mensaje}</div>}
+      {/* Mensaje de notificación */}
+      {mensaje && (
+        <div className="catalog-toast">
+          {mensaje}
+        </div>
+      )}
 
+      {/* Filtros */}
       <div className="catalog-filters">
+
         <div className="catalog-filter-group">
-          <label>Buscar producto</label>
+          <label htmlFor="buscarProducto">
+            Buscar producto
+          </label>
+
           <input
+            id="buscarProducto"
             type="text"
-            placeholder="Ej. Leche, queso, yogur..."
+            placeholder="Escribe al menos 3 letras..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
+            autoComplete="off"
           />
+
+          {busqueda.trim().length > 0 && caracteresRestantes > 0 && (
+            <small className="catalog-search-hint">
+              Escribe {caracteresRestantes} carácter(es) más para buscar.
+            </small>
+          )}
         </div>
 
         <div className="catalog-filter-group">
-          <label>Categoría</label>
+          <label htmlFor="categoriaProducto">
+            Categoría
+          </label>
+
           <select
+            id="categoriaProducto"
             value={categoriaSeleccionada}
             onChange={(e) => setCategoriaSeleccionada(e.target.value)}
           >
@@ -324,8 +361,15 @@ export default function Catalog() {
         </div>
 
         <div className="catalog-filter-group">
-          <label>Ordenar por</label>
-          <select value={orden} onChange={(e) => setOrden(e.target.value)}>
+          <label htmlFor="ordenProducto">
+            Ordenar por
+          </label>
+
+          <select
+            id="ordenProducto"
+            value={orden}
+            onChange={(e) => setOrden(e.target.value)}
+          >
             <option value="recientes">Más recientes</option>
             <option value="nombre_asc">Nombre A-Z</option>
             <option value="nombre_desc">Nombre Z-A</option>
@@ -337,12 +381,17 @@ export default function Catalog() {
         </div>
 
         <div className="catalog-filter-group catalog-filter-button">
-          <button type="button" onClick={() => setBusqueda(busqueda.trim())}>
+          <button
+            type="button"
+            onClick={() => setBusqueda(busqueda.trim())}
+          >
             Buscar
           </button>
         </div>
+
       </div>
 
+      {/* Contenido del catálogo */}
       {cargando ? (
         <div className="catalog-empty">
           <p>Cargando productos...</p>
@@ -350,14 +399,21 @@ export default function Catalog() {
       ) : error ? (
         <div className="catalog-empty">
           <p>Error al cargar el catálogo: {error}</p>
-          <button type="button" onClick={cargarCatalogo}>
+
+          <button
+            type="button"
+            onClick={() => void cargarCatalogo()}
+          >
             Volver a intentar
           </button>
         </div>
       ) : productosFiltrados.length > 0 ? (
+
         <div className="catalog-product-grid">
+
           {productosFiltrados.map((producto) => (
             <div className="catalog-product-card" key={producto.id}>
+
               <div className="catalog-product-image">
                 {producto.imagen && !imagenesFallidas[producto.id] ? (
                   <img
@@ -374,6 +430,7 @@ export default function Catalog() {
               </div>
 
               <div className="catalog-product-info">
+
                 <span className="catalog-category">
                   {producto.categoria}
                 </span>
@@ -381,7 +438,8 @@ export default function Catalog() {
                 <h3>{producto.nombre}</h3>
 
                 <p>
-                  {producto.descripcion || "Producto lácteo de calidad."}
+                  {producto.descripcion ||
+                    "Producto lácteo de calidad."}
                 </p>
 
                 <div className="catalog-product-price">
@@ -395,6 +453,7 @@ export default function Catalog() {
                 </div>
 
                 <div className="catalog-product-actions">
+
                   <button
                     type="button"
                     className="catalog-add-cart"
@@ -417,18 +476,28 @@ export default function Catalog() {
                       ? "En favoritos"
                       : "Agregar a favorito"}
                   </button>
+
                 </div>
               </div>
             </div>
           ))}
+
         </div>
+
       ) : (
+
         <div className="catalog-empty">
           <h3>No se encontraron productos</h3>
           <p>Intenta cambiar los filtros de búsqueda.</p>
         </div>
+
       )}
+
+      {/* Botón regresar */}
+      <div className="catalog-back-container">
+        <BotonBack />
+      </div>
+
     </div>
   );
 }
-

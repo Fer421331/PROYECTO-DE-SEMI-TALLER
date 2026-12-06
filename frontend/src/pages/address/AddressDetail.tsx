@@ -1,5 +1,5 @@
 import "./AddressDetail.css";
-
+import BotonBack from "../../components/BotonBack/BotonBack";
 export default function AddressDetail() {
 
     return (
@@ -206,4 +206,8 @@ export default function AddressDetail() {
 
         </div>
     );
+    <div className="catalog-back-container">
+                <BotonBack />
+              </div>
 }
+
