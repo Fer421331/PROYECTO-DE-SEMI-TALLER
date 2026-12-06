@@ -3,14 +3,16 @@ import { useNavigate } from "react-router-dom";
 import "./Favorites.css";
 
 import { useFavorites } from "../../hooks/useFavorites";
-import { useCart } from "../../hooks/useCart";
+import { useAuth } from "../../hooks/useAuth";
+
+import { crearCarritoDetalle } from "../../services/catalog.service";
 
 export default function Favorites() {
 
     const navigate = useNavigate();
 
     const { favoritos, quitarFavorito } = useFavorites();
-    const { agregarAlCarrito } = useCart();
+    //const { agregarAlCarrito } = useCart();
 
     const [busqueda, setBusqueda] = useState("");
     const [mensaje, setMensaje] = useState("");
@@ -41,19 +43,47 @@ export default function Favorites() {
     const manejarAgregarCarrito = async (
         p: (typeof favoritos)[number]
     ) => {
+
+        if (isLoading) return;
+
+        if (!estaLogueado) {
+            navigate("/login");
+            return;
+        }
+
+        if (!usercod) {
+            setMensaje("No se pudo identificar al usuario. Vuelve a iniciar sesión.");
+            setTimeout(() => setMensaje(""), 2500);
+            return;
+        }
+
         try {
-            await agregarAlCarrito(p.id);
+
+            await crearCarritoDetalle({
+                usercod,
+                producto_id: p.id,
+                cantidad: 1,
+            });
+
             setMensaje(`${p.nombre} se agregó al carrito.`);
-        } catch (error: unknown) {
-            setMensaje(
-                error instanceof Error
-                    ? error.message
-                    : "No se pudo agregar el producto."
-            );
+
+        } catch (error: any) {
+
+            const msg =
+                error?.response?.data?.message?.value ||
+                error?.response?.data?.message ||
+                error?.message ||
+                "No se pudo agregar el producto.";
+
+            setMensaje(msg);
         }
 
         setTimeout(() => setMensaje(""), 2500);
     };
+
+    const { estaLogueado, isLoading, user } = useAuth();
+
+    const usercod = Number(user?.id ?? 0);
 
     return (
         <div className="favorites-page">

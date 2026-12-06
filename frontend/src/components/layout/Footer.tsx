@@ -49,7 +49,7 @@ function Footer() {
                                 </li>
 
                                 <li>
-                                    <Link to="/carrito">
+                                    <Link to="/cart">
                                         Carrito
                                     </Link>
                                 </li>
