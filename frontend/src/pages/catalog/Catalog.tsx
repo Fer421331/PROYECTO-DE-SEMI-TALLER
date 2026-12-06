@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -14,6 +15,30 @@ import {
 } from "../../services/catalog.service";
 
 import { useFavorites } from "../../hooks/useFavorites";
+
+// La URL de la API normalmente termina en /api.
+// Ejemplo: http://localhost:3000/api
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
+const obtenerRutaImagen = (ruta?: string | null): string => {
+  if (!ruta?.trim()) return "";
+
+  const rutaLimpia = ruta.trim();
+
+  // Si Drive u otro servicio devuelve una URL absoluta, se conserva.
+  if (/^https?:\/\//i.test(rutaLimpia)) {
+    return rutaLimpia;
+  }
+
+  try {
+    // Convierte /api/... en http://localhost:3000/api/...
+    return new URL(rutaLimpia, API_BASE_URL).toString();
+  } catch (error) {
+    console.error("No se pudo construir la URL de la imagen:", error);
+    return "";
+  }
+};
 
 interface ProductoCatalogo {
   id: number;
@@ -33,16 +58,6 @@ export default function Catalog() {
 
   const usercod = Number(user?.id ?? 0);
 
-  // Verificar si el usuario inició sesión
-  const verificarAutenticacion = () => {
-    if (isLoading) return false;
-    if (!estaLogueado) {
-      navigate("/login");
-      return false;
-    }
-    return true;
-  };
-
   const [productos, setProductos] = useState<ProductoCatalogo[]>([]);
   const [categorias, setCategorias] = useState<CatalogCategoria[]>([]);
 
@@ -51,16 +66,31 @@ export default function Catalog() {
   const [orden, setOrden] = useState("recientes");
 
   const { esFavorito, alternarFavorito } = useFavorites();
-  const [mensaje, setMensaje] = useState("");
 
+  const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+
+  // Guarda qué productos tienen una imagen que no pudo cargarse.
+  const [imagenesFallidas, setImagenesFallidas] = useState<
+    Record<number, boolean>
+  >({});
+
+  const verificarAutenticacion = () => {
+    if (isLoading) return false;
+
+    if (!estaLogueado) {
+      navigate("/login");
+      return false;
+    }
+
+    return true;
+  };
 
   useEffect(() => {
     cargarCatalogo();
   }, []);
 
-  // Cargar productos, categorías e imágenes
   const cargarCatalogo = async () => {
     try {
       setCargando(true);
@@ -73,17 +103,25 @@ export default function Catalog() {
       }
 
       let categoriasData: CatalogCategoria[] = [];
+
       try {
         categoriasData = await getCategoriasCatalogo();
-        if (!Array.isArray(categoriasData)) categoriasData = [];
+
+        if (!Array.isArray(categoriasData)) {
+          categoriasData = [];
+        }
       } catch (err) {
         console.error("Error al consultar categorías:", err);
       }
 
       let imagenesData: CatalogProductoImagen[] = [];
+
       try {
         imagenesData = await getImagenesCatalogo();
-        if (!Array.isArray(imagenesData)) imagenesData = [];
+
+        if (!Array.isArray(imagenesData)) {
+          imagenesData = [];
+        }
       } catch (err) {
         console.error("Error al consultar imágenes:", err);
       }
@@ -102,22 +140,25 @@ export default function Catalog() {
                 imagen.imagen_estado?.trim() === "ACT",
             )
             .sort((a, b) => {
-              if (a.imagen_principal === b.imagen_principal) {
-                return a.imagen_orden - b.imagen_orden;
+              if (a.imagen_principal !== b.imagen_principal) {
+                return a.imagen_principal ? -1 : 1;
               }
-              return a.imagen_principal ? -1 : 1;
+
+              return Number(a.imagen_orden) - Number(b.imagen_orden);
             });
 
+          const imagenPrincipal = imagenesProducto[0];
+
           return {
-            id: producto.producto_id,
-            sku: producto.producto_sku,
-            nombre: producto.producto_nombre,
-            categoriaId: producto.categoria_id,
+            id: Number(producto.producto_id),
+            sku: producto.producto_sku ?? "",
+            nombre: producto.producto_nombre ?? "",
+            categoriaId: Number(producto.categoria_id),
             categoria: categoria?.categoria_nombre ?? "Sin categoría",
             descripcion: producto.producto_descripcion ?? "",
             precio: Number(producto.producto_precio),
             stock: Number(producto.producto_stock),
-            imagen: imagenesProducto[0]?.imagen_ruta ?? "",
+            imagen: obtenerRutaImagen(imagenPrincipal?.imagen_ruta),
           };
         },
       );
@@ -135,8 +176,12 @@ export default function Catalog() {
 
       setCategorias(categoriasUnicas);
       setProductos(productosCompletos);
+
+      // Reiniciar errores de imágenes al recargar el catálogo.
+      setImagenesFallidas({});
     } catch (error: any) {
       console.error("ERROR AL CARGAR CATÁLOGO:", error);
+
       setError(
         error.response?.data?.message?.value ||
           error.response?.data?.message ||
@@ -148,10 +193,10 @@ export default function Catalog() {
     }
   };
 
-  // Buscar y filtrar productos
   const productosFiltrados = productos
     .filter((producto) => {
       const texto = busqueda.toLowerCase().trim();
+
       const coincideBusqueda =
         producto.nombre.toLowerCase().includes(texto) ||
         producto.sku.toLowerCase().includes(texto) ||
@@ -167,23 +212,28 @@ export default function Catalog() {
       switch (orden) {
         case "nombre_asc":
           return a.nombre.localeCompare(b.nombre);
+
         case "nombre_desc":
           return b.nombre.localeCompare(a.nombre);
+
         case "precio_asc":
           return a.precio - b.precio;
+
         case "precio_desc":
           return b.precio - a.precio;
+
         case "favoritos":
           return Number(esFavorito(b.id)) - Number(esFavorito(a.id));
+
         case "mas_populares":
           return b.stock - a.stock;
+
         case "recientes":
         default:
           return b.id - a.id;
       }
     });
 
-  // Convertir producto del catálogo al formato guardado
   const aProductoGuardado = (p: ProductoCatalogo) => ({
     id: p.id,
     sku: p.sku,
@@ -195,7 +245,6 @@ export default function Catalog() {
     imagen: p.imagen,
   });
 
-  // Agregar al carrito (usa BD, sin localStorage)
   const manejarAgregarCarrito = async (p: ProductoCatalogo) => {
     if (!verificarAutenticacion()) return;
 
@@ -219,28 +268,22 @@ export default function Catalog() {
         error?.response?.data?.message ||
         error?.message ||
         "No se pudo agregar el producto.";
+
       setMensaje(msg);
     }
 
     setTimeout(() => setMensaje(""), 2500);
   };
 
-  // Obtener ruta de imagen
-  const obtenerRutaImagen = (ruta: string) => {
-    if (!ruta) return "";
-    if (
-      ruta.startsWith("http://") ||
-      ruta.startsWith("https://") ||
-      ruta.startsWith("/")
-    ) {
-      return ruta;
-    }
-    return `/${ruta}`;
+  const marcarImagenFallida = (productoId: number) => {
+    setImagenesFallidas((actuales) => ({
+      ...actuales,
+      [productoId]: true,
+    }));
   };
 
   return (
     <div className="catalog-page">
-      {/* ENCABEZADO */}
       <div className="catalog-header">
         <h1>Catálogo de Productos</h1>
         <p>
@@ -250,7 +293,6 @@ export default function Catalog() {
 
       {mensaje && <div className="catalog-toast">{mensaje}</div>}
 
-      {/* FILTROS */}
       <div className="catalog-filters">
         <div className="catalog-filter-group">
           <label>Buscar producto</label>
@@ -269,6 +311,7 @@ export default function Catalog() {
             onChange={(e) => setCategoriaSeleccionada(e.target.value)}
           >
             <option value="0">Todas las categorías</option>
+
             {categorias.map((categoria) => (
               <option
                 key={categoria.categoria_id}
@@ -300,7 +343,6 @@ export default function Catalog() {
         </div>
       </div>
 
-      {/* CONTENIDO */}
       {cargando ? (
         <div className="catalog-empty">
           <p>Cargando productos...</p>
@@ -316,28 +358,31 @@ export default function Catalog() {
         <div className="catalog-product-grid">
           {productosFiltrados.map((producto) => (
             <div className="catalog-product-card" key={producto.id}>
-              {/* IMAGEN */}
               <div className="catalog-product-image">
-                {producto.imagen ? (
+                {producto.imagen && !imagenesFallidas[producto.id] ? (
                   <img
-                    src={obtenerRutaImagen(producto.imagen)}
+                    src={producto.imagen}
                     alt={producto.nombre}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
+                    loading="lazy"
+                    onError={() => marcarImagenFallida(producto.id)}
                   />
                 ) : (
-                  <span className="catalog-no-image">Sin imagen</span>
+                  <div className="catalog-no-image">
+                    <span>Imagen no disponible</span>
+                  </div>
                 )}
               </div>
 
-              {/* INFORMACIÓN */}
               <div className="catalog-product-info">
-                <span className="catalog-category">{producto.categoria}</span>
+                <span className="catalog-category">
+                  {producto.categoria}
+                </span>
 
                 <h3>{producto.nombre}</h3>
 
-                <p>{producto.descripcion || "Producto lácteo de calidad."}</p>
+                <p>
+                  {producto.descripcion || "Producto lácteo de calidad."}
+                </p>
 
                 <div className="catalog-product-price">
                   L. {producto.precio.toFixed(2)}
@@ -349,7 +394,6 @@ export default function Catalog() {
                     : "Agotado"}
                 </div>
 
-                {/* ACCIONES */}
                 <div className="catalog-product-actions">
                   <button
                     type="button"
@@ -365,6 +409,7 @@ export default function Catalog() {
                     className="catalog-add-favorite"
                     onClick={() => {
                       if (!verificarAutenticacion()) return;
+
                       alternarFavorito(aProductoGuardado(producto));
                     }}
                   >
@@ -386,3 +431,4 @@ export default function Catalog() {
     </div>
   );
 }
+
