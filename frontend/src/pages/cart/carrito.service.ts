@@ -14,7 +14,6 @@ export interface CarritoDetalle {
   precio_unitario: string | number;
   subtotal: string | number;
   descuento: string | number;
-  // La API devuelve el producto anidado:
   producto?: ProductoResumen;
 }
 
@@ -54,14 +53,34 @@ export interface CheckoutPayload {
 export interface MetodoPago {
   metodo_pago_id: number;
   metodo_nombre: string;
+  metodo_descripcion?: string | null;
+  metodo_estado?: string;
+}
+
+export interface VentaCheckout {
+  venta_id: number;
+  usercod: number;
+  metodo_pago_id: number;
+  venta_fecha: string;
+  venta_subtotal: string | number;
+  venta_impuesto: string | number;
+  venta_descuento: string | number;
+  venta_total: string | number;
+  venta_estado: string;
+  venta_observaciones?: string | null;
 }
 
 interface ApiSuccess<T> {
-  success: { code: number; data: T; message: { value: string } };
+  success: {
+    code: number;
+    data: T;
+    message: { value: string };
+  };
 }
 
 // Id del método de pago PayPal en la base de datos
 export const PAYPAL_METODO_ID = 2;
+export const PAYPAL_HNL_USD_RATE = 26.81;
 
 // ---------------- CARRITO ----------------
 
@@ -70,7 +89,9 @@ export const getCarritoActivoPorUsuario = async (
   usercod: number,
 ): Promise<Carrito | null> => {
   const response = await api.get<ApiSuccess<Carrito[]>>("/carrito/all");
-  const carritos = response.data.success.data;
+
+  const carritos = response.data.success.data ?? [];
+
   return (
     carritos.find(
       (c) =>
@@ -87,8 +108,12 @@ export const getDetallesPorCarrito = async (
   const response = await api.get<ApiSuccess<CarritoDetalle[]>>(
     "/carrito-detalle/all",
   );
-  const detalles = response.data.success.data;
-  return detalles.filter((d) => Number(d.carrito_id) === carrito_id);
+
+  const detalles = response.data.success.data ?? [];
+
+  return detalles.filter(
+    (d) => Number(d.carrito_id) === carrito_id,
+  );
 };
 
 // Actualizar cantidad
@@ -104,7 +129,9 @@ export const updateCantidadDetalle = async (
 };
 
 // Eliminar detalle
-export const deleteDetalle = async (detalle_id: number): Promise<void> => {
+export const deleteDetalle = async (
+  detalle_id: number,
+): Promise<void> => {
   await api.delete(`/carrito-detalle/?id=${detalle_id}`);
 };
 
@@ -112,18 +139,19 @@ export const deleteDetalle = async (detalle_id: number): Promise<void> => {
 
 export const checkoutCarrito = async (
   payload: CheckoutPayload,
-): Promise<{ venta: unknown; correoEnviado: boolean }> => {
+): Promise<{ venta: VentaCheckout; correoEnviado: boolean }> => {
   const response = await api.post<
-    ApiSuccess<{ venta: unknown; correoEnviado: boolean }>
+    ApiSuccess<{
+      venta: VentaCheckout;
+      correoEnviado: boolean;
+    }>
   >("/ventas/checkout", payload);
   return response.data.success.data;
 };
 
 // ---------------- DIRECCIONES ----------------
-// Ya no se usan en el checkout (la dirección se escribe como texto).
-// Se conservan por si otra pantalla las necesita; puedes borrarlas si no.
 
-// Direcciones del usuario (filtradas en cliente, igual patrón que carrito)
+// Direcciones activas del usuario
 export const getDireccionesPorUsuario = async (
   usercod: number,
 ): Promise<DireccionUsuario[]> => {
@@ -139,8 +167,9 @@ export const getDireccionesPorUsuario = async (
           String(d.direccion_estado).trim() === "ACT",
       )
       .sort((a, b) => {
-        // Predeterminada primero, luego por id
-        if (a.direccion_predeterminada === b.direccion_predeterminada) {
+        if (
+          a.direccion_predeterminada === b.direccion_predeterminada
+        ) {
           return a.direccion_id - b.direccion_id;
         }
         return a.direccion_predeterminada ? -1 : 1;
@@ -154,15 +183,32 @@ export const getDireccionesPorUsuario = async (
 
 export const getMetodosPago = async (): Promise<MetodoPago[]> => {
   try {
-    const response =
-      await api.get<ApiSuccess<MetodoPago[]>>("/metodos-pago/all");
-    return response.data.success.data ?? [];
+    const response = await api.get<ApiSuccess<MetodoPago[]>>(
+      "/metodos-pago/all",
+    );
+
+    const metodos = response.data.success.data ?? [];
+
+    return metodos.filter(
+      (method) =>
+        !method.metodo_estado ||
+        method.metodo_estado.trim() === "ACT",
+    );
   } catch {
     // Fallback mientras no exista endpoint
     return [
-      { metodo_pago_id: 1, metodo_nombre: "Efectivo" },
-      { metodo_pago_id: 2, metodo_nombre: "PayPal" },
-      { metodo_pago_id: 3, metodo_nombre: "Transferencia" },
+      {
+        metodo_pago_id: 1,
+        metodo_nombre: "Efectivo",
+      },
+      {
+        metodo_pago_id: 2,
+        metodo_nombre: "PayPal",
+      },
+      {
+        metodo_pago_id: 3,
+        metodo_nombre: "Transferencia",
+      },
     ];
   }
 };

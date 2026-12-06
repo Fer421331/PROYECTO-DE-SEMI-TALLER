@@ -278,3 +278,14 @@
         padding: 0 15px
     }
 }
+
+.ax-confirm-status{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;padding:13px 16px;border:1px solid #e5ebe3;border-radius:10px;background:#fbfcfa;text-align:left}
+.ax-confirm-status span{color:var(--axume-muted);font-size:11px}
+.ax-confirm-status strong{color:var(--axume-green-dark);font-size:12px;overflow-wrap:anywhere;text-align:right}
+.ax-confirm-breakdown{display:grid;gap:8px;margin-top:20px;padding:16px;border-radius:11px;background:#f8faf6}
+.ax-confirm-breakdown>div{display:flex;justify-content:space-between;gap:12px;color:var(--axume-muted);font-size:11px}
+.ax-confirm-breakdown strong{color:var(--axume-green-dark)}
+.ax-confirm-symbol.is-pending{border-color:#fff0cf;background:#b7791f}
+.ax-confirm-notice.notice-success{background:#eef8ef;color:#285b37}
+.ax-confirm-notice.notice-pending{background:#fff7e8;color:#795a1d}
+@media(max-width:620px){.ax-confirm-columns{grid-template-columns:1fr}.ax-confirm-actions{flex-direction:column}.ax-confirm-status{align-items:flex-start;flex-direction:column}.ax-confirm-status strong{text-align:left}}

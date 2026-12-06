@@ -464,3 +464,13 @@
         display: none
     }
 }
+
+.ax-payment-loading,.ax-payment-empty{width:min(760px,calc(100% - 32px));margin:70px auto;padding:65px 25px;border:1px solid #e3e8e1;border-radius:22px;background:#fff;text-align:center;box-shadow:0 14px 38px #174d380b}
+.ax-payment-loading h1,.ax-payment-empty h1{color:var(--axume-green-dark);font-size:30px}
+.ax-payment-loading p,.ax-payment-empty p{color:var(--axume-muted);line-height:1.7}
+.ax-payment-alert-error{border-color:#f0c4bf!important;background:#fff5f3!important;color:#a52d22!important}
+.ax-payment-note{margin-top:18px;padding:13px;border-radius:10px;background:#fff8e9;color:#765b24;font-size:11px;line-height:1.6}
+.ax-paypal-box{margin-top:20px;padding:17px;border:1px solid #e4eae1;border-radius:12px;background:#fbfcf9}
+.ax-paypal-box p{margin:0 0 15px;color:#6f7d73;font-size:11px;line-height:1.6}
+.ax-payment-confirm:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.ax-payment-grid{grid-template-columns:1fr}}
