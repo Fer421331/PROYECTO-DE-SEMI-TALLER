@@ -1,3 +1,8 @@
+
+/* =========================================
+   PÁGINA DE FAVORITOS
+========================================= */
+
 .favorites-page {
     width: min(100% - 44px, 1100px);
     margin: 0 auto;
@@ -5,8 +10,10 @@
     color: var(--axume-text);
 }
 
+/* ENCABEZADO */
+
 .favorites-header {
-    margin-bottom: 28px;
+    margin-bottom: 30px;
 }
 
 .favorites-header h1 {
@@ -27,25 +34,31 @@
 /* BUSCADOR */
 
 .favorites-search {
-    margin-bottom: 30px;
+    margin-bottom: 35px;
+    padding: 22px;
+    border: 1px solid var(--axume-border);
+    border-radius: var(--axume-radius-lg);
+    background: var(--axume-white);
+    box-shadow: var(--axume-shadow-card);
 }
 
 .favorites-search input {
     width: 100%;
-    min-height: 48px;
-    padding: 12px 16px;
+    min-height: 46px;
+    padding: 10px 13px;
     border: 1px solid var(--axume-border);
     border-radius: var(--axume-radius-sm);
     outline: none;
-    background: var(--axume-white);
+    background: #fcfdfb;
     color: var(--axume-text);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .favorites-search input:focus {
     border-color: var(--axume-green);
+    background: var(--axume-white);
     box-shadow: 0 0 0 4px rgba(23, 77, 56, 0.09);
 }
 
@@ -72,14 +85,46 @@
     transform: translateY(-3px);
 }
 
+/* IMÁGENES */
+
 .favorites-image {
-    height: 190px;
-    display: grid;
-    place-items: center;
-    background: var(--axume-green-light);
-    color: var(--axume-green);
-    font-size: 75px;
+    width: 100%;
+    height: 230px;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f7f5;
+    border-radius: 10px 10px 0 0;
 }
+
+.favorites-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    padding: 10px;
+}
+
+/* PRODUCTO SIN IMAGEN */
+
+.favorites-no-image {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    background: #f5f7f5;
+    color: #777;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* INFORMACIÓN DEL PRODUCTO */
 
 .favorites-info {
     display: flex;
@@ -129,6 +174,8 @@
     font-weight: 700;
 }
 
+/* ACCIONES */
+
 .favorites-actions {
     width: 100%;
     display: flex;
@@ -153,6 +200,8 @@
     transition: background 0.2s, color 0.2s, transform 0.2s;
 }
 
+/* AGREGAR AL CARRITO */
+
 .favorites-add-cart {
     border: 0;
     background: var(--axume-green);
@@ -163,6 +212,8 @@
     transform: translateY(-1px);
     background: var(--axume-green-dark);
 }
+
+/* ELIMINAR DE FAVORITOS */
 
 .favorites-remove {
     border: 1px solid #f2c5c1;
@@ -192,7 +243,7 @@
     place-items: center;
     margin-bottom: 20px;
     border-radius: 50%;
-    background: #fff1f0;
+    background: var(--axume-green-light);
     font-size: 42px;
 }
 
@@ -205,7 +256,7 @@
 
 .favorites-empty p {
     max-width: 420px;
-    margin: 0 0 22px;
+    margin: 0;
     color: var(--axume-muted);
     font-size: 13px;
     line-height: 1.7;
@@ -229,27 +280,33 @@
     color: var(--axume-white);
 }
 
+/* NOTIFICACIONES */
+
 .favorites-toast {
     position: fixed;
     top: 20px;
     right: 20px;
-    background: #1f7a3f;
-    color: #fff;
     padding: 12px 18px;
     border-radius: 10px;
+    background: #1f7a3f;
+    color: #fff;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     z-index: 1000;
 }
 
-/* RESPONSIVE */
+/* =========================================
+   RESPONSIVE
+========================================= */
 
-@media (max-width: 900px) {
+@media (max-width: 950px) {
 
     .favorites-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
 }
+
+/* DISPOSITIVOS MÓVILES */
 
 @media (max-width: 600px) {
 
@@ -260,6 +317,10 @@
 
     .favorites-header h1 {
         font-size: 27px;
+    }
+
+    .favorites-search {
+        padding: 18px;
     }
 
     .favorites-grid {

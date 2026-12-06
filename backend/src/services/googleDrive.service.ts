@@ -1,11 +1,17 @@
+
 import { google } from 'googleapis';
-
 import { oauth2Client, cargarTokens } from '../config/googleOAuth.js';
-
 import { Readable } from 'node:stream';
 
 interface ImagenDrive {
   fileId: string;
+  url: string;
+}
+
+export interface ArchivoImagenDrive {
+  fileId: string;
+  nombre: string;
+  mimeType: string;
   url: string;
 }
 
@@ -57,12 +63,53 @@ export const subirImagenDrive = async (
     throw new Error('Google Drive no devolvió el ID de la imagen');
   }
 
-  // Ya no hace falta volver el archivo público: la API lo sirve ella misma.
   return {
     fileId,
-    url: `https://drive.google.com/file/d/${fileId}/view`, // referencia informativa
+    url: `https://drive.google.com/file/d/${fileId}/view`,
   };
 };
+
+// Listar todas las imágenes de una carpeta de Google Drive
+export const listarImagenesCarpetaDrive =
+  async (): Promise<ArchivoImagenDrive[]> => {
+    await verificarAutorizacion();
+
+    const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+
+    if (!folderId) {
+      throw new Error('No se ha configurado el ID de la carpeta de Google Drive');
+    }
+
+    const imagenes: ArchivoImagenDrive[] = [];
+    let pageToken: string | undefined;
+
+    do {
+      const respuesta = await drive.files.list({
+        q: `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
+        pageSize: 1000,
+        pageToken,
+        orderBy: 'name',
+        fields: 'nextPageToken, files(id, name, mimeType, webViewLink)',
+      });
+
+      const archivos = respuesta.data.files ?? [];
+
+      for (const archivo of archivos) {
+        if (!archivo.id || !archivo.name) continue;
+
+        imagenes.push({
+          fileId: archivo.id,
+          nombre: archivo.name,
+          mimeType: archivo.mimeType ?? 'image/jpeg',
+          url: `https://drive.google.com/file/d/${archivo.id}/view`,
+        });
+      }
+
+      pageToken = respuesta.data.nextPageToken ?? undefined;
+    } while (pageToken);
+
+    return imagenes;
+  };
 
 // Leer imagen para servirla desde la API
 export const obtenerStreamImagenDrive = async (
@@ -70,7 +117,10 @@ export const obtenerStreamImagenDrive = async (
 ): Promise<{ stream: Readable; mimeType: string }> => {
   await verificarAutorizacion();
 
-  const meta = await drive.files.get({ fileId, fields: 'mimeType' });
+  const meta = await drive.files.get({
+    fileId,
+    fields: 'mimeType',
+  });
 
   const respuesta = await drive.files.get(
     { fileId, alt: 'media' },
@@ -84,8 +134,9 @@ export const obtenerStreamImagenDrive = async (
 };
 
 // Eliminar imagen
-export const eliminarImagenDrive = async (fileId: string): Promise<void> => {
+export const eliminarImagenDrive = async (
+  fileId: string,
+): Promise<void> => {
   await verificarAutorizacion();
-
   await drive.files.delete({ fileId });
 };

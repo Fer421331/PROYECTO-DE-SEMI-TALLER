@@ -10,23 +10,38 @@ import {
   obtenerProductoImagenePorId,
   eliminarProductoImagene,
   verImagen,
+  sincronizarImagenesDrive,
 } from '../controllers/productoimagen/controladorProductoImagenes.js';
 
 const router: Router = Router();
 
-// ---------------------------------------------------------------
-// RUTAS PÚBLICAS (lectura): el navegador las pide con <img src>,
-// que no puede enviar el token en un encabezado.
-// Deben ir ANTES de router.use(verificarToken).
-// ---------------------------------------------------------------
+// ============================================================
+// RUTAS PÚBLICAS
+// Estas rutas no requieren autenticación porque el navegador
+// utiliza <img src=""> para mostrar las imágenes.
+// ============================================================
+
+// Mostrar imagen desde Google Drive.
 router.get(
   '/file/:fileId',
-  [param('fileId').trim().notEmpty().isLength({ max: 100 })],
+  [
+    param('fileId')
+      .trim()
+      .notEmpty()
+      .withMessage('El ID del archivo es obligatorio')
+      .isLength({ max: 100 })
+      .withMessage('El ID del archivo no es válido'),
+  ],
   verImagen,
 );
 
-router.get('/all', obtenerProductoImagenes);
+// Obtener todas las imágenes.
+router.get(
+  '/all',
+  obtenerProductoImagenes,
+);
 
+// Obtener una imagen por ID.
 router.get(
   '/one',
   [
@@ -40,12 +55,27 @@ router.get(
   obtenerProductoImagenePorId,
 );
 
-// ---------------------------------------------------------------
-// RUTAS PROTEGIDAS (escritura)
-// ---------------------------------------------------------------
+// ============================================================
+// RUTAS PROTEGIDAS
+// Todas las rutas siguientes requieren JWT.
+// ============================================================
+
 router.use(verificarToken);
 
-// Subida de imagen
+// ============================================================
+// SINCRONIZAR IMÁGENES DE GOOGLE DRIVE
+// POST /api/producto-imagenes/sync-drive
+// ============================================================
+
+router.post(
+  '/sync-drive',
+  sincronizarImagenesDrive,
+);
+
+// ============================================================
+// SUBIR IMAGEN
+// ============================================================
+
 router.post(
   '/upload',
   subirArchivo.single('imagen'),
@@ -80,6 +110,10 @@ router.post(
   ],
   subirCrearProductoImagen,
 );
+
+// ============================================================
+// ELIMINAR IMAGEN
+// ============================================================
 
 router.delete(
   '/delete',

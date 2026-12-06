@@ -69,13 +69,14 @@ export const cargarTokens = async (): Promise<boolean> => {
   }
 };
 
-// url auth
 export const obtenerUrlAutorizacion = (): string => {
   return oauth2Client.generateAuthUrl({
     access_type: "offline",
-
     prompt: "consent",
-
-    scope: ["https://www.googleapis.com/auth/drive"],
+    scope: [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file",
+    ],
   });
 };
+
