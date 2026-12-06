@@ -359,3 +359,14 @@
         padding: 18px;
     }
 }
+
+/* PIE DEL PANEL */
+
+.productos-footer {
+    padding: 17px 24px;
+    border-top: 1px solid var(--axume-border);
+    background: #fcfdfb;
+    color: var(--axume-muted);
+    font-size: 12px;
+    font-weight: 400;
+}

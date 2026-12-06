@@ -36,6 +36,9 @@ export default function SalesList() {
 
     const [error, setError] = useState("");
     const [cargando, setCargando] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const itemsPerPage = 5;
 
     // Cargar ventas
     const cargarVentas = async () => {
@@ -66,6 +69,7 @@ export default function SalesList() {
             q: busqueda.trim(),
             estado
         });
+        setCurrentPage(1);
     };
 
     // Filtrar y ordenar ventas
@@ -92,6 +96,16 @@ export default function SalesList() {
                     new Date(a.venta_fecha).getTime()
             );
     }, [ventas, aplicada]);
+
+    // Paginación
+    const totalPages = Math.ceil(
+        filtradas.length / itemsPerPage
+    );
+
+    const ventasPaginadas = filtradas.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     // Formatear fecha
     const fecha = (f: string) =>
@@ -197,9 +211,9 @@ export default function SalesList() {
                                         Cargando ventas…
                                     </td>
                                 </tr>
-                            ) : filtradas.length > 0 ? (
+                            ) : ventasPaginadas.length > 0 ? (
 
-                                filtradas.map(v => (
+                                ventasPaginadas.map(v => (
                                     <tr key={v.venta_id}>
 
                                         <td>
@@ -264,17 +278,55 @@ export default function SalesList() {
 
                 </div>
 
-                <div className="sales-pagination">
-                    <span>
-                        {filtradas.length} venta(s)
-                    </span>
-                </div>
+                {/* PAGINACIÓN */}
+
+                {!cargando && filtradas.length > 0 && (
+                    <div className="sales-pagination">
+
+                        <span>
+                            Mostrando {ventasPaginadas.length} de{" "}
+                            {filtradas.length} ventas
+                        </span>
+
+                        {totalPages > 1 && (
+                            <div className="sales-pagination-buttons">
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === 1}
+                                    onClick={() =>
+                                        setCurrentPage(page => page - 1)
+                                    }
+                                >
+                                    Anterior
+                                </button>
+
+                                <span>
+                                    Página {currentPage} de {totalPages}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() =>
+                                        setCurrentPage(page => page + 1)
+                                    }
+                                >
+                                    Siguiente
+                                </button>
+
+                            </div>
+                        )}
+
+                    </div>
+                )}
 
             </div>
+
             <div>
-                <br/>
+                <br />
                 <hr />
-                <br/>
+                <br />
                 <BotonBack />
             </div>
 

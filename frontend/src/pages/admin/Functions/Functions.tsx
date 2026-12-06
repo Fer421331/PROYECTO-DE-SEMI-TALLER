@@ -132,7 +132,6 @@ export default function Functions() {
 
             {/* ENCABEZADO */}
             <div className="functions-header">
-
                 <div>
                     <h1>Funciones</h1>
 
@@ -141,11 +140,6 @@ export default function Functions() {
                         dentro del sistema.
                     </p>
                 </div>
-
-                <div className="functions-header-icon">
-                    <span>Configuración</span>
-                </div>
-
             </div>
 
             {/* MENSAJE DE ERROR */}
@@ -379,43 +373,50 @@ export default function Functions() {
                 </div>
 
                 {/* PAGINACIÓN */}
-                {!loading && totalPages > 1 && (
+                {!loading && funcionesFiltradas.length > 0 && (
 
                     <div className="functions-pagination">
 
-                        <button
-                            type="button"
-                            disabled={currentPage === 1}
-                            onClick={() =>
-                                setCurrentPage((page) => page - 1)
-                            }
-                        >
-                            Anterior
-                        </button>
-
                         <span>
-                            Página {currentPage} de {totalPages}
+                            Mostrando {funcionesPaginadas.length} de{" "}
+                            {funcionesFiltradas.length} funciones
                         </span>
 
-                        <button
-                            type="button"
-                            disabled={currentPage === totalPages}
-                            onClick={() =>
-                                setCurrentPage((page) => page + 1)
-                            }
-                        >
-                            Siguiente
-                        </button>
+                        {totalPages > 1 && (
+
+                            <div className="functions-pagination-buttons">
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === 1}
+                                    onClick={() =>
+                                        setCurrentPage((page) => page - 1)
+                                    }
+                                >
+                                    Anterior
+                                </button>
+
+                                <span>
+                                    Página {currentPage} de {totalPages}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() =>
+                                        setCurrentPage((page) => page + 1)
+                                    }
+                                >
+                                    Siguiente
+                                </button>
+
+                            </div>
+
+                        )}
 
                     </div>
 
                 )}
-
-                <div className="functions-table-footer">
-                    <span>
-                        Mostrando {funcionesFiltradas.length} de {funciones.length} funciones
-                    </span>
-                </div>
 
             </div>
 

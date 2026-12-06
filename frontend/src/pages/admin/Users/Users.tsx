@@ -16,6 +16,9 @@ export default function Users() {
     const [buscar, setBuscar] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const itemsPerPage = 5;
 
     const cargarUsuarios = async () => {
         try {
@@ -47,6 +50,16 @@ export default function Users() {
         `${usuario.usercod} ${usuario.useremail} ${usuario.username} ${usuario.userest} ${usuario.usertipo}`
             .toLowerCase()
             .includes(buscar.toLowerCase().trim())
+    );
+
+    // Paginación
+    const totalPages = Math.ceil(
+        usuariosFiltrados.length / itemsPerPage
+    );
+
+    const usuariosPaginados = usuariosFiltrados.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
     // Administrar roles del usuario
@@ -93,9 +106,10 @@ export default function Users() {
                             type="text"
                             placeholder="Buscar por ID, correo, nombre o tipo..."
                             value={buscar}
-                            onChange={(e) =>
-                                setBuscar(e.target.value)
-                            }
+                            onChange={(e) => {
+                                setBuscar(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
 
                     </div>
@@ -139,9 +153,9 @@ export default function Users() {
 
                             <tbody>
 
-                                {usuariosFiltrados.length > 0 ? (
+                                {usuariosPaginados.length > 0 ? (
 
-                                    usuariosFiltrados.map((usuario) => (
+                                    usuariosPaginados.map((usuario) => (
 
                                         <tr key={usuario.usercod}>
 
@@ -223,15 +237,48 @@ export default function Users() {
 
                 </div>
 
-                {/* PIE */}
+                {/* PAGINACIÓN */}
 
-                <div className="users-footer">
+                {!loading && usuariosFiltrados.length > 0 && (
+                    <div className="users-pagination">
 
-                    <span>
-                        Mostrando {usuariosFiltrados.length} de {usuarios.length} usuarios
-                    </span>
+                        <span>
+                            Mostrando {usuariosPaginados.length} de{" "}
+                            {usuariosFiltrados.length} usuarios
+                        </span>
 
-                </div>
+                        {totalPages > 1 && (
+                            <div className="users-pagination-buttons">
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === 1}
+                                    onClick={() =>
+                                        setCurrentPage((page) => page - 1)
+                                    }
+                                >
+                                    Anterior
+                                </button>
+
+                                <span>
+                                    Página {currentPage} de {totalPages}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() =>
+                                        setCurrentPage((page) => page + 1)
+                                    }
+                                >
+                                    Siguiente
+                                </button>
+
+                            </div>
+                        )}
+
+                    </div>
+                )}
 
             </div>
 

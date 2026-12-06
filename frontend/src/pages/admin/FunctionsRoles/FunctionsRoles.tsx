@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -18,6 +17,9 @@ export default function FunctionsRoles() {
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const itemsPerPage = 5;
 
     // Cargar roles
     const cargarRoles = useCallback(async () => {
@@ -48,7 +50,7 @@ export default function FunctionsRoles() {
     }, []);
 
     useEffect(() => {
-        cargarRoles();
+        void cargarRoles();
     }, [cargarRoles]);
 
     // Filtrar roles
@@ -62,6 +64,38 @@ export default function FunctionsRoles() {
     const rolesActivos = roles.filter(
         (rol) => rol.rolesest === "ACT"
     ).length;
+
+    // Paginación
+    const totalPages = Math.ceil(
+        rolesFiltrados.length / itemsPerPage
+    );
+
+    const rolesPaginados = rolesFiltrados.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    const indiceInicial = rolesFiltrados.length === 0
+        ? 0
+        : (currentPage - 1) * itemsPerPage + 1;
+
+    const indiceFinal = Math.min(
+        currentPage * itemsPerPage,
+        rolesFiltrados.length
+    );
+
+    // Mantener la página válida
+    useEffect(() => {
+        if (currentPage > Math.max(totalPages, 1)) {
+            setCurrentPage(Math.max(totalPages, 1));
+        }
+    }, [currentPage, totalPages]);
+
+    // Reiniciar paginación al buscar
+    const cambiarBusqueda = (valor: string) => {
+        setBuscar(valor);
+        setCurrentPage(1);
+    };
 
     // Administrar funciones
     const administrarFunciones = (rol: Rol) => {
@@ -147,7 +181,7 @@ export default function FunctionsRoles() {
                             type="text"
                             placeholder="Buscar rol..."
                             value={buscar}
-                            onChange={(e) => setBuscar(e.target.value)}
+                            onChange={(e) => cambiarBusqueda(e.target.value)}
                         />
 
                     </div>
@@ -184,7 +218,7 @@ export default function FunctionsRoles() {
 
                                         <button
                                             type="button"
-                                            onClick={cargarRoles}
+                                            onClick={() => void cargarRoles()}
                                         >
                                             Reintentar
                                         </button>
@@ -192,9 +226,9 @@ export default function FunctionsRoles() {
                                     </td>
                                 </tr>
 
-                            ) : rolesFiltrados.length > 0 ? (
+                            ) : rolesPaginados.length > 0 ? (
 
-                                rolesFiltrados.map((rol) => (
+                                rolesPaginados.map((rol) => (
 
                                     <tr key={rol.rolescod}>
 
@@ -212,8 +246,8 @@ export default function FunctionsRoles() {
 
                                             <span
                                                 className={`functions-roles-status ${rol.rolesest === "ACT"
-                                                    ? "active"
-                                                    : "inactive"
+                                                        ? "active"
+                                                        : "inactive"
                                                     }`}
                                             >
                                                 {rol.rolesest === "ACT"
@@ -261,10 +295,46 @@ export default function FunctionsRoles() {
 
                 </div>
 
-                <div className="functions-roles-footer">
-                    Mostrando {rolesFiltrados.length} de {roles.length} roles
-                </div>
+                {/* PAGINACIÓN */}
 
+                {!loading && !error && rolesFiltrados.length > 0 && (
+                    <div className="functions-roles-pagination">
+
+                        <span>
+                            Mostrando {indiceInicial} - {indiceFinal} de{" "}
+                            {rolesFiltrados.length} roles
+                        </span>
+
+                        <div className="functions-roles-pagination-buttons">
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev - 1)
+                                }
+                                disabled={currentPage === 1}
+                            >
+                                Anterior
+                            </button>
+
+                            <span>
+                                Página {currentPage} de {Math.max(totalPages, 1)}
+                            </span>
+
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev + 1)
+                                }
+                                disabled={currentPage >= totalPages}
+                            >
+                                Siguiente
+                            </button>
+
+                        </div>
+
+                    </div>
+                )}
             </div>
 
             {/* REGRESAR */}
