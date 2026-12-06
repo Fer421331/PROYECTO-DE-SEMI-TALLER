@@ -1,609 +1,225 @@
-import { useEffect, useMemo, useRef, useState, FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 import {
   Carrito,
   CarritoDetalle,
-  MetodoPago,
-  PAYPAL_METODO_ID,
-  checkoutCarrito,
   deleteDetalle,
   getCarritoActivoPorUsuario,
   getDetallesPorCarrito,
-  getMetodosPago,
   updateCantidadDetalle,
 } from "./carrito.service";
 import "./Cart.css";
-import useAuth from "../../hooks/useAuth";
 
-const PAYPAL_CLIENT_ID =
-  "BAAyGhmdRJbFwxjf444NU5YH7-lKKM7CbsO4nf3l1J9cLYhXs8V4rEX9z_pBQuCPh26loM4r1fpYhs7Dvk";
-const HNL_USD_RATE = 24.7;
+const money = (value: number) =>
+  `L ${value.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function CartCheckout() {
-  const { user, isAuthenticated } = useAuth();
+const number = (value: string | number | null | undefined) =>
+  Number(value ?? 0) || 0;
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  const err = error as {
+    response?: { data?: { message?: { value?: string } | string; error?: { message?: { value?: string } } } };
+    message?: string;
+  };
+  const message = err.response?.data?.message;
+  return (
+    (typeof message === "string" ? message : message?.value) ||
+    err.response?.data?.error?.message?.value ||
+    err.message ||
+    fallback
+  );
+};
+
+export default function Cart() {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const irAlCatalogo = () => navigate("/catalog");
-
   const usercod = Number(user?.id ?? 0);
 
   const [carrito, setCarrito] = useState<Carrito | null>(null);
   const [detalles, setDetalles] = useState<CarritoDetalle[]>([]);
-  const [metodosPago, setMetodosPago] = useState<MetodoPago[]>([]);
-
-  const [metodoPagoId, setMetodoPagoId] = useState<number | "">("");
-  const [direccionTexto, setDireccionTexto] = useState("");
-  const [observaciones, setObservaciones] = useState("");
-
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
-  const numero = (v: string | number): number => Number(v) || 0;
-
-  const esPaypal = metodoPagoId === PAYPAL_METODO_ID;
-
-  const total = useMemo(
-    () => detalles.reduce((acc, d) => acc + numero(d.subtotal), 0),
-    [detalles],
-  );
-
-  // PayPal no soporta HNL: se cobra en USD
-  const totalUsd = useMemo(() => (total / HNL_USD_RATE).toFixed(2), [total]);
-
-  const direccionLista = direccionTexto.trim().length > 0;
-
-  const formListo =
-    !loading &&
-    !!carrito &&
-    detalles.length > 0 &&
-    direccionLista &&
-    !!metodoPagoId;
-
-  // Ref con los datos más recientes para los callbacks de PayPal
-  // (evita closures obsoletos dentro de los botones)
-  const datosRef = useRef({
-    usercod,
-    direccionTexto,
-    metodoPagoId,
-    observaciones,
-    totalUsd,
-  });
-  datosRef.current = {
-    usercod,
-    direccionTexto,
-    metodoPagoId,
-    observaciones,
-    totalUsd,
-  };
-
-  const cargar = async () => {
+  const cargarCarrito = useCallback(async () => {
+    if (authLoading) return;
     if (!isAuthenticated || !usercod) {
+      setCarrito(null);
+      setDetalles([]);
       setLoading(false);
-      setError("Debes iniciar sesión para ver tu carrito.");
       return;
     }
 
     setLoading(true);
-
+    setError("");
     try {
-      // 1) Carrito activo
-      const c = await getCarritoActivoPorUsuario(usercod);
-      setCarrito(c);
-      if (c) {
-        const ds = await getDetallesPorCarrito(c.carrito_id);
-        setDetalles(ds);
-      } else {
+      const activo = await getCarritoActivoPorUsuario(usercod);
+      setCarrito(activo);
+      if (!activo) {
         setDetalles([]);
+        return;
       }
-
-      // 2) Métodos de pago
-      const mps = await getMetodosPago();
-      setMetodosPago(mps);
-      if (mps.length > 0) {
-        setMetodoPagoId((prev) => (prev === "" ? mps[0].metodo_pago_id : prev));
-      }
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Error al cargar el carrito",
-      );
+      const lineas = await getDetallesPorCarrito(activo.carrito_id);
+      setDetalles(lineas);
+    } catch (err) {
+      setError(getErrorMessage(err, "No pudimos cargar tu carrito. Intenta nuevamente."));
     } finally {
       setLoading(false);
     }
-  };
+  }, [authLoading, isAuthenticated, usercod]);
 
   useEffect(() => {
-    cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usercod, isAuthenticated]);
+    void cargarCarrito();
+  }, [cargarCarrito]);
 
-  const handleCantidad = async (detalle: CarritoDetalle, nueva: number) => {
-    if (!Number.isInteger(nueva) || nueva < 1) {
-      setError("La cantidad debe ser un entero mayor o igual a 1.");
-      return;
-    }
-    setError("");
-    setSuccess("");
+  const subtotal = useMemo(
+    () => detalles.reduce((sum, item) => sum + number(item.precio_unitario) * Number(item.cantidad), 0),
+    [detalles],
+  );
+  const descuento = useMemo(
+    () => detalles.reduce((sum, item) => sum + number(item.descuento), 0),
+    [detalles],
+  );
+  const unidades = useMemo(
+    () => detalles.reduce((sum, item) => sum + Number(item.cantidad), 0),
+    [detalles],
+  );
+
+  const cambiarCantidad = async (detalle: CarritoDetalle, cantidad: number) => {
+    if (!Number.isInteger(cantidad) || cantidad < 1) return;
     setGuardando(true);
+    setError("");
     try {
-      const actualizado = await updateCantidadDetalle(
-        detalle.detalle_id,
-        nueva,
-      );
-      setDetalles((prev) =>
-        prev.map((d) =>
-          d.detalle_id === actualizado.detalle_id
-            ? { ...d, ...actualizado }
-            : d,
+      const actualizado = await updateCantidadDetalle(detalle.detalle_id, cantidad);
+      setDetalles((actuales) =>
+        actuales.map((item) =>
+          item.detalle_id === actualizado.detalle_id ? { ...item, ...actualizado } : item,
         ),
       );
-      setSuccess("Cantidad actualizada correctamente.");
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Error al actualizar la cantidad",
-      );
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo actualizar la cantidad."));
+      await cargarCarrito();
     } finally {
       setGuardando(false);
     }
   };
 
-  const handleEliminar = async (detalle_id: number) => {
-    if (!window.confirm("¿Eliminar este producto del carrito?")) return;
-    setError("");
-    setSuccess("");
+  const eliminar = async (detalleId: number) => {
     setGuardando(true);
-    try {
-      await deleteDetalle(detalle_id);
-      setDetalles((prev) => prev.filter((d) => d.detalle_id !== detalle_id));
-      setSuccess("Producto eliminado del carrito.");
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Error al eliminar el producto",
-      );
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  // Checkout normal (Efectivo, Transferencia, etc.). PayPal NO pasa por aquí.
-  const handleCheckout = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
     setError("");
-    setSuccess("");
-
-    if (esPaypal) {
-      setError("Para pagar con PayPal usa el botón de PayPal.");
-      return;
-    }
-    if (!isAuthenticated || !usercod) {
-      setError("Debes iniciar sesión para finalizar la compra.");
-      return;
-    }
-    if (!carrito) {
-      setError("No tienes un carrito activo.");
-      return;
-    }
-    if (detalles.length === 0) {
-      setError("El carrito está vacío.");
-      return;
-    }
-    if (!direccionLista) {
-      setError("Escribe tu dirección de envío.");
-      return;
-    }
-    if (!metodoPagoId) {
-      setError("Selecciona un método de pago.");
-      return;
-    }
-
-    setGuardando(true);
     try {
-      const { correoEnviado } = await checkoutCarrito({
-        usercod,
-        direccion_texto: direccionTexto.trim(),
-        metodo_pago_id: Number(metodoPagoId),
-        venta_observaciones: observaciones.trim() || undefined,
-      });
-      setSuccess(
-        correoEnviado
-          ? "Compra realizada correctamente. Se envió el comprobante por correo."
-          : "Compra realizada correctamente.",
-      );
-      setObservaciones("");
-      await cargar();
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Error al procesar la compra",
-      );
+      await deleteDetalle(detalleId);
+      setDetalles((actuales) => actuales.filter((item) => item.detalle_id !== detalleId));
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo eliminar el producto."));
     } finally {
       setGuardando(false);
     }
   };
 
-  // ------------------ PAYPAL ------------------
-
-  // Se ejecuta cuando el usuario aprobó el pago en PayPal y ya se capturó
-  const finalizarCompraPaypal = async (paypalOrderId: string) => {
-    const d = datosRef.current;
-
-    // Guardamos el id de PayPal dentro de las observaciones (máx. 500 chars)
-    const refPaypal = `[PayPal: ${paypalOrderId}]`;
-    const obs = `${d.observaciones.trim()} ${refPaypal}`.trim().slice(-500);
-
-    try {
-      const { correoEnviado } = await checkoutCarrito({
-        usercod: d.usercod,
-        direccion_texto: d.direccionTexto.trim(),
-        metodo_pago_id: Number(d.metodoPagoId),
-        venta_observaciones: obs,
-      });
-      setSuccess(
-        correoEnviado
-          ? "¡Pago completado con PayPal! Se envió el comprobante por correo."
-          : "¡Pago completado con PayPal! Gracias por tu compra.",
-      );
-      setObservaciones("");
-      await cargar();
-    } catch (err: unknown) {
-      // El cobro YA se hizo; avisamos con el id para poder reclamarlo
-      setSuccess("");
-      setError(
-        `Tu pago en PayPal fue exitoso (orden ${paypalOrderId}) pero no se pudo registrar la venta: ${
-          err instanceof Error ? err.message : "error desconocido"
-        }. Contáctanos con ese número de orden.`,
-      );
-    }
-  };
-
-  const textoBoton = guardando ? "PROCESANDO..." : "REALIZAR CHECKOUT";
-
-  // ------------------ RENDER ------------------
-
-  if (!isAuthenticated) {
+  if (authLoading || loading) {
     return (
-      <div className="categories-page">
-        <main className="categories-main">
-          <div className="categories-container">
-            <div className="categories-title">
-              <h2>Carrito y Checkout</h2>
-              <p>
-                Inicia sesión para revisar tu carrito y finalizar tu compra.
-              </p>
-            </div>
-            <div className="categories-card">
-              <p className="empty-state">
-                Necesitas iniciar sesión para acceder a tu carrito.
-              </p>
-              <div className="form-buttons">
-                <button
-                  type="button"
-                  className="category-button"
-                  onClick={() => navigate("/login")}
-                >
-                  IR AL LOGIN
-                </button>
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
+      <main className="ax-cart-page">
+        <section className="ax-cart-loading">
+          <span className="ax-cart-spinner" />
+          <h1>Estamos preparando tu carrito</h1>
+          <p>Consultando los productos de tu cuenta...</p>
+        </section>
+      </main>
     );
   }
 
-  return (
-    <div className="categories-page">
-      <main className="categories-main">
-        <div className="categories-container">
-          <div className="categories-title">
-            <h2>Carrito y Checkout</h2>
-            <p>Revisa tu carrito, ajusta cantidades y finaliza tu compra.</p>
-          </div>
-
-          {error && (
-            <div className="message error-message" role="alert">
-              <span aria-hidden="true">!</span>
-              <span>{error}</span>
-            </div>
-          )}
-          {success && (
-            <div className="message success-message" role="status">
-              <span aria-hidden="true">✓</span>
-              <span>{success}</span>
-            </div>
-          )}
-
-          <div className="categories-layout">
-            {/* CHECKOUT */}
-            <section className="categories-card">
-              <div className="card-title">
-                <h3>Finalizar compra</h3>
-                <p>Escribe tu dirección, elige el método de pago y confirma.</p>
-              </div>
-
-              <form
-                id="checkout-form"
-                onSubmit={handleCheckout}
-                className="category-form"
-              >
-                <div className="form-group">
-                  <label htmlFor="direccion_texto">Dirección de envío *</label>
-                  <textarea
-                    id="direccion_texto"
-                    value={direccionTexto}
-                    onChange={(e) => setDireccionTexto(e.target.value)}
-                    placeholder="Ej: Barrio El Centro, 2 cuadras al norte de la iglesia, casa blanca..."
-                    maxLength={250}
-                    rows={3}
-                    disabled={guardando}
-                  />
-                  <span className="char-count">
-                    {direccionTexto.length}/250
-                  </span>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="metodo_pago">Método de pago *</label>
-                  <select
-                    id="metodo_pago"
-                    value={metodoPagoId}
-                    onChange={(e) =>
-                      setMetodoPagoId(
-                        e.target.value === "" ? "" : Number(e.target.value),
-                      )
-                    }
-                    disabled={
-                      guardando || loading || !carrito || detalles.length === 0
-                    }
-                  >
-                    <option value="">Seleccione un método</option>
-                    {metodosPago.map((m) => (
-                      <option key={m.metodo_pago_id} value={m.metodo_pago_id}>
-                        {m.metodo_nombre}
-                      </option>
-                    ))}
-                  </select>
-                  {esPaypal && (
-                    <span className="char-count">
-                      Se cobrará en USD: ${totalUsd} (tasa L {HNL_USD_RATE} por
-                      USD).
-                    </span>
-                  )}
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="observaciones">Observaciones</label>
-                  <textarea
-                    id="observaciones"
-                    value={observaciones}
-                    onChange={(e) => setObservaciones(e.target.value)}
-                    placeholder="Instrucciones especiales (opcional)..."
-                    maxLength={450}
-                    rows={3}
-                    disabled={guardando}
-                  />
-                  <span className="char-count">{observaciones.length}/450</span>
-                </div>
-              </form>
-            </section>
-
-            {/* DETALLES */}
-            <section className="categories-card table-card">
-              <div className="card-title">
-                <h3>Productos en el carrito</h3>
-                <p>Ajusta cantidades o elimina productos antes de pagar.</p>
-              </div>
-
-              {loading ? (
-                <p className="empty-state">Cargando carrito...</p>
-              ) : !carrito ? (
-                <p className="empty-state">No tienes un carrito activo.</p>
-              ) : detalles.length === 0 ? (
-                <p className="empty-state">Tu carrito está vacío.</p>
-              ) : (
-                <div className="table-responsive">
-                  <table className="categories-table">
-                    <thead>
-                      <tr>
-                        <th>Producto</th>
-                        <th>Precio</th>
-                        <th>Cantidad</th>
-                        <th>Subtotal</th>
-                        <th>Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detalles.map((d) => (
-                        <tr key={d.detalle_id}>
-                          <td className="cell-name">
-                            {d.producto?.producto_nombre ??
-                              `Producto #${d.producto_id}`}
-                            {d.producto?.producto_sku && (
-                              <div
-                                style={{
-                                  fontSize: 11,
-                                  color: "var(--axume-muted)",
-                                  fontWeight: 500,
-                                }}
-                              >
-                                SKU: {d.producto.producto_sku}
-                              </div>
-                            )}
-                          </td>
-                          <td>L {numero(d.precio_unitario).toFixed(2)}</td>
-                          <td>
-                            <input
-                              type="number"
-                              min={1}
-                              step={1}
-                              value={d.cantidad}
-                              disabled={guardando}
-                              onChange={(e) =>
-                                handleCantidad(d, Number(e.target.value))
-                              }
-                              style={{
-                                width: 80,
-                                padding: "6px 10px",
-                                borderRadius: 8,
-                                border: "1px solid var(--axume-border)",
-                              }}
-                              aria-label={`Cantidad de ${d.producto?.producto_nombre ?? d.producto_id}`}
-                            />
-                          </td>
-                          <td>L {numero(d.subtotal).toFixed(2)}</td>
-                          <td>
-                            <div className="action-buttons">
-                              <button
-                                type="button"
-                                onClick={() => handleEliminar(d.detalle_id)}
-                                className="btn-delete"
-                                disabled={guardando}
-                              >
-                                Eliminar
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* TOTAL */}
-              <div className="form-group" style={{ marginTop: 16 }}>
-                <label>Total</label>
-                <input
-                  type="text"
-                  readOnly
-                  value={`L ${total.toFixed(2)}`}
-                  aria-live="polite"
-                />
-              </div>
-
-              {/* CHECKOUT / PAYPAL + REGRESAR, lado a lado */}
-              <div
-                className="form-buttons"
-                style={{
-                  marginTop: 16,
-                  display: "flex",
-                  gap: 12,
-                  alignItems: "flex-start",
-                  flexWrap: "wrap",
-                }}
-              >
-                {esPaypal ? (
-                  <div style={{ flex: 1, minWidth: 220 }}>
-                    {!formListo && (
-                      <span className="char-count">
-                        Escribe la dirección y revisa tu carrito para pagar.
-                      </span>
-                    )}
-                    <PayPalScriptProvider
-                      options={{
-                        clientId: PAYPAL_CLIENT_ID,
-                        currency: "USD",
-                        intent: "capture",
-                      }}
-                    >
-                      <PayPalButtons
-                        style={{ layout: "vertical", label: "pay" }}
-                        disabled={!formListo || guardando}
-                        // Re-crea los botones cuando cambia algo relevante
-                        forceReRender={[totalUsd, direccionLista, formListo]}
-                        onClick={(_data, actions) => {
-                          setError("");
-                          setSuccess("");
-                          if (!datosRef.current.direccionTexto.trim()) {
-                            setError("Escribe tu dirección de envío.");
-                            return actions.reject();
-                          }
-                          if (Number(datosRef.current.totalUsd) <= 0) {
-                            setError("El total debe ser mayor a 0.");
-                            return actions.reject();
-                          }
-                          return actions.resolve();
-                        }}
-                        createOrder={(_data, actions) =>
-                          actions.order.create({
-                            intent: "CAPTURE",
-                            purchase_units: [
-                              {
-                                description: "Compra en tienda",
-                                amount: {
-                                  currency_code: "USD",
-                                  value: datosRef.current.totalUsd,
-                                },
-                              },
-                            ],
-                          })
-                        }
-                        onApprove={async (_data, actions) => {
-                          if (!actions.order) return;
-                          setGuardando(true);
-                          setSuccess("Confirmando tu pago con PayPal...");
-                          try {
-                            const captura = await actions.order.capture();
-                            if (captura.status !== "COMPLETED") {
-                              throw new Error(
-                                "El pago no pudo completarse o fue rechazado.",
-                              );
-                            }
-                            await finalizarCompraPaypal(captura.id as string);
-                          } catch (err: unknown) {
-                            setSuccess("");
-                            setError(
-                              err instanceof Error
-                                ? err.message
-                                : "Error al confirmar el pago con PayPal",
-                            );
-                          } finally {
-                            setGuardando(false);
-                          }
-                        }}
-                        onCancel={() =>
-                          setError(
-                            "Cancelaste el pago en PayPal. Tu carrito sigue intacto.",
-                          )
-                        }
-                        onError={() =>
-                          setError(
-                            "Ocurrió un error con PayPal. Intenta de nuevo.",
-                          )
-                        }
-                      />
-                    </PayPalScriptProvider>
-                  </div>
-                ) : (
-                  <button
-                    type="submit"
-                    form="checkout-form"
-                    className="category-button"
-                    disabled={
-                      guardando ||
-                      loading ||
-                      !carrito ||
-                      detalles.length === 0 ||
-                      !direccionLista ||
-                      !metodoPagoId
-                    }
-                  >
-                    {textoBoton}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="Cart-back"
-                  onClick={irAlCatalogo}
-                >
-                  Regresar al catálogo
-                </button>
-              </div>
-            </section>
-          </div>
-        </div>
+  if (!isAuthenticated) {
+    return (
+      <main className="ax-cart-page">
+        <section className="ax-cart-empty">
+          <div className="ax-cart-empty-icon">♧</div>
+          <span className="ax-cart-eyebrow">TU CARRITO AXÚME</span>
+          <h1>Inicia sesión para continuar</h1>
+          <p>Accede a tu cuenta para consultar y guardar los productos que deseas comprar.</p>
+          <Link className="ax-cart-primary" to="/login">Iniciar sesión</Link>
+        </section>
       </main>
-    </div>
+    );
+  }
+
+  const estaVacio = !carrito || detalles.length === 0;
+
+  return (
+    <main className="ax-cart-page">
+      <div className="ax-cart-container">
+        <header className="ax-cart-heading">
+          <div>
+            <span className="ax-cart-eyebrow">TU COMPRA, A TU MANERA</span>
+            <h1>Mi carrito</h1>
+            <p>Revisa tus productos y ajusta las cantidades antes de continuar.</p>
+          </div>
+          <Link to="/catalog" className="ax-cart-continue">← Seguir comprando</Link>
+        </header>
+
+        {error && <div className="ax-cart-alert" role="alert">{error}</div>}
+
+        {estaVacio ? (
+          <section className="ax-cart-empty">
+            <div className="ax-cart-empty-icon">🧺</div>
+            <span className="ax-cart-eyebrow">AÚN NO HAY PRODUCTOS</span>
+            <h2>Tu carrito está vacío</h2>
+            <p>Explora nuestro catálogo y agrega los productos que te gustaría recibir.</p>
+            <Link className="ax-cart-primary" to="/catalog">Explorar catálogo <span>→</span></Link>
+          </section>
+        ) : (
+          <div className="ax-cart-layout">
+            <section className="ax-cart-products">
+              <div className="ax-cart-products-heading">
+                <div><h2>Productos seleccionados</h2><p>{unidades} {unidades === 1 ? "unidad" : "unidades"} en tu carrito</p></div>
+                <span>{detalles.length} {detalles.length === 1 ? "producto" : "productos"}</span>
+              </div>
+
+              <div className="ax-cart-table-head">
+                <span>PRODUCTO</span><span>PRECIO</span><span>CANTIDAD</span><span>SUBTOTAL</span><span />
+              </div>
+
+              {detalles.map((item) => {
+                const precio = number(item.precio_unitario);
+                const totalLinea = number(item.subtotal);
+                return (
+                  <article className="ax-cart-item" key={item.detalle_id}>
+                    <div className="ax-cart-product-info">
+                      <div className="ax-cart-product-mark">LA</div>
+                      <div><strong>{item.producto?.producto_nombre ?? `Producto #${item.producto_id}`}</strong>
+                        <small>{item.producto?.producto_sku ? `SKU: ${item.producto.producto_sku}` : "Producto artesanal Axúme"}</small>
+                      </div>
+                    </div>
+                    <span className="ax-cart-price">{money(precio)}</span>
+                    <div className="ax-cart-quantity">
+                      <button type="button" aria-label="Disminuir cantidad" disabled={guardando || item.cantidad <= 1} onClick={() => void cambiarCantidad(item, Number(item.cantidad) - 1)}>−</button>
+                      <span>{item.cantidad}</span>
+                      <button type="button" aria-label="Aumentar cantidad" disabled={guardando} onClick={() => void cambiarCantidad(item, Number(item.cantidad) + 1)}>+</button>
+                    </div>
+                    <strong className="ax-cart-line-total">{money(totalLinea)}</strong>
+                    <button type="button" className="ax-cart-remove" disabled={guardando} onClick={() => void eliminar(item.detalle_id)}>Eliminar</button>
+                  </article>
+                );
+              })}
+
+              <div className="ax-cart-bottom-link"><Link to="/catalog">＋ Agregar más productos</Link></div>
+            </section>
+
+            <aside className="ax-cart-summary">
+              <span className="ax-cart-eyebrow">RESUMEN DE COMPRA</span>
+              <h2>Tu pedido</h2>
+              <div className="ax-cart-summary-row"><span>Productos</span><strong>{unidades}</strong></div>
+              <div className="ax-cart-summary-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+              {descuento > 0 && <div className="ax-cart-summary-row ax-cart-discount"><span>Descuentos</span><strong>− {money(descuento)}</strong></div>}
+              <div className="ax-cart-summary-note">Los impuestos y el total definitivo se calcularán al confirmar tu pedido.</div>
+              <div className="ax-cart-summary-total"><span>Subtotal actual</span><strong>{money(subtotal - descuento)}</strong></div>
+              <button type="button" className="ax-cart-primary ax-cart-checkout" disabled={guardando || detalles.length === 0} onClick={() => navigate("/checkout")}>Realizar checkout <span>→</span></button>
+              <div className="ax-cart-trust">✓ Compra vinculada a tu cuenta y al inventario disponible.</div>
+            </aside>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
