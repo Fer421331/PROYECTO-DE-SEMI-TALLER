@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./History.css";
 import { obtenerHistorialCompras } from "../../services/purchases.service";
+import BotonBack from "../../components/BotonBack/BotonBack";
 
 interface ProductoCompra {
     detalle_venta_id: number;
@@ -23,6 +24,9 @@ export default function History() {
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [buscar, setBuscar] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const itemsPerPage = 5;
 
     useEffect(() => {
         const cargarHistorial = async () => {
@@ -43,8 +47,9 @@ export default function History() {
         cargarHistorial();
     }, []);
 
+    // Filtrar compras
     const comprasFiltradas = compras.filter((compra) => {
-        const texto = buscar.toLowerCase();
+        const texto = buscar.toLowerCase().trim();
 
         return (
             String(compra.venta_id).includes(texto) ||
@@ -54,6 +59,16 @@ export default function History() {
             )
         );
     });
+
+    // Paginación
+    const totalPages = Math.ceil(
+        comprasFiltradas.length / itemsPerPage
+    );
+
+    const comprasPaginadas = comprasFiltradas.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     const obtenerEstado = (estado: string) => {
         switch (estado) {
@@ -91,6 +106,9 @@ export default function History() {
                 </div>
             ) : (
                 <>
+
+                    {/* BUSCADOR */}
+
                     <div className="history-search">
                         <label htmlFor="buscarHistorial">
                             Buscar
@@ -102,18 +120,23 @@ export default function History() {
                             placeholder="Buscar compra..."
                             autoComplete="off"
                             value={buscar}
-                            onChange={(e) => setBuscar(e.target.value)}
+                            onChange={(e) => {
+                                setBuscar(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
                     </div>
 
                     <hr />
+
+                    {/* COMPRAS */}
 
                     {comprasFiltradas.length === 0 ? (
                         <div className="history-empty">
                             No se encontraron compras.
                         </div>
                     ) : (
-                        comprasFiltradas.map((compra) => (
+                        comprasPaginadas.map((compra) => (
                             <div
                                 className="history-card historial-item"
                                 key={compra.venta_id}
@@ -198,14 +221,59 @@ export default function History() {
                             </div>
                         ))
                     )}
+
+                    {/* PAGINACIÓN */}
+
+                    {comprasFiltradas.length > 0 && (
+                        <div className="history-pagination">
+
+                            <span>
+                                Mostrando {comprasPaginadas.length} de{" "}
+                                {comprasFiltradas.length} compras
+                            </span>
+
+                            {totalPages > 1 && (
+                                <div className="history-pagination-buttons">
+
+                                    <button
+                                        type="button"
+                                        disabled={currentPage === 1}
+                                        onClick={() =>
+                                            setCurrentPage((page) => page - 1)
+                                        }
+                                    >
+                                        Anterior
+                                    </button>
+
+                                    <span>
+                                        Página {currentPage} de {totalPages}
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        disabled={currentPage === totalPages}
+                                        onClick={() =>
+                                            setCurrentPage((page) => page + 1)
+                                        }
+                                    >
+                                        Siguiente
+                                    </button>
+
+                                </div>
+                            )}
+
+                        </div>
+                    )}
+
                 </>
             )}
 
-            <hr />
-
-            <a href="/" className="history-back">
-                Regresar
-            </a>
+            <div>
+                <br />
+                <hr />
+                <br />
+                <BotonBack />
+            </div>
 
         </section>
     );

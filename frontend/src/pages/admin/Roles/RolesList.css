@@ -203,40 +203,47 @@
 
 .roles-list-actions button {
     min-height: 32px;
-    padding: 0 11px;
-    border: 1px solid var(--axume-border);
+    padding: 0 12px;
+    border: none;
     border-radius: 6px;
-    background: var(--axume-white);
+    font-family: inherit;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background 0.2s, transform 0.2s;
 }
 
+/* VER */
 .roles-list-view {
-    color: var(--axume-green);
+    background: #e8f0e9;
+    color: #285c3b;
 }
 
 .roles-list-view:hover {
-    background: var(--axume-green-light);
+    background: #d7e7da;
+    transform: translateY(-1px);
 }
 
+/* EDITAR */
 .roles-list-edit {
-    color: #946515;
+    background: #fff3d6;
+    color: #91651b;
 }
 
 .roles-list-edit:hover {
-    border-color: #f2dcae;
-    background: #fff9eb;
+    background: #fbe8b9;
+    transform: translateY(-1px);
 }
 
+/* ELIMINAR */
 .roles-list-delete {
-    color: var(--axume-danger);
+    background: #fbe9e7;
+    color: #a63d35;
 }
 
 .roles-list-delete:hover {
-    border-color: #f2c5c1;
-    background: #fff5f4;
+    background: #f5d5d1;
+    transform: translateY(-1px);
 }
 
 /* SIN RESULTADOS */

@@ -21,6 +21,8 @@ export default function Navbar() {
   const esAdministrador = estaLogueado && roles.includes("ADM");
 
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,7 +45,12 @@ export default function Navbar() {
   const manejarCerrarSesion = () => {
     cerrarSesion();
     setMenuAbierto(false);
+    setMenuMovilAbierto(false);
     navigate("/");
+  };
+
+  const cerrarMenuMovil = () => {
+    setMenuMovilAbierto(false);
   };
 
   const nombre = String(
@@ -65,7 +72,9 @@ export default function Navbar() {
 
       <div className="navbar-container">
 
-        <Link to="/" className="navbar-logo">
+        {/* LOGO */}
+
+        <Link to="/" className="navbar-logo" onClick={cerrarMenuMovil}>
 
           <span className="navbar-logo-title">
             Lácteos <span>Axúme</span>
@@ -76,6 +85,8 @@ export default function Navbar() {
           </small>
 
         </Link>
+
+        {/* NAVEGACIÓN DESKTOP */}
 
         <nav className="navbar-links">
 
@@ -111,6 +122,8 @@ export default function Navbar() {
 
         </nav>
 
+        {/* ACCIONES */}
+
         <div className="navbar-actions">
 
           {!isLoading && (
@@ -123,6 +136,7 @@ export default function Navbar() {
                   className="navbar-user-button"
                   onClick={() => setMenuAbierto((v) => !v)}
                   aria-expanded={menuAbierto}
+                  aria-label="Menú de usuario"
                 >
 
                   <span className="navbar-avatar">
@@ -144,33 +158,21 @@ export default function Navbar() {
                       <span>Sesión iniciada</span>
                     </div>
 
-                    <Link
-                      to="/profile"
-                      onClick={() => setMenuAbierto(false)}
-                    >
+                    <Link to="/profile" onClick={() => setMenuAbierto(false)}>
                       Mi perfil
                     </Link>
 
-                    <Link
-                      to="/favorites"
-                      onClick={() => setMenuAbierto(false)}
-                    >
+                    <Link to="/favorites" onClick={() => setMenuAbierto(false)}>
                       Mis favoritos
                     </Link>
 
                     {esAdministrador && (
-                      <Link
-                        to="/admin/panel"
-                        onClick={() => setMenuAbierto(false)}
-                      >
+                      <Link to="/admin/panel" onClick={() => setMenuAbierto(false)}>
                         Panel administrativo
                       </Link>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={manejarCerrarSesion}
-                    >
+                    <button type="button" onClick={manejarCerrarSesion}>
                       Cerrar sesión
                     </button>
 
@@ -196,6 +198,84 @@ export default function Navbar() {
           )}
 
         </div>
+
+        {/* BOTÓN MENÚ MÓVIL */}
+
+        <button
+          type="button"
+          className="navbar-menu-button"
+          onClick={() => setMenuMovilAbierto((v) => !v)}
+          aria-label={menuMovilAbierto ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuMovilAbierto}
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+      </div>
+
+      {/* MENÚ RESPONSIVE */}
+
+      <div className={`navbar-mobile ${menuMovilAbierto ? "open" : ""}`}>
+
+        <nav className="navbar-mobile-links">
+
+          <NavLink to="/" end className={claseLink} onClick={cerrarMenuMovil}>
+            Inicio
+          </NavLink>
+
+          <NavLink to="/catalog" className={claseLink} onClick={cerrarMenuMovil}>
+            Catálogo
+          </NavLink>
+
+          {estaLogueado && (
+            <>
+              <NavLink to="/favorites" className={claseLink} onClick={cerrarMenuMovil}>
+                Favoritos
+              </NavLink>
+
+              <NavLink to="/cart" className={claseLink} onClick={cerrarMenuMovil}>
+                Carrito
+              </NavLink>
+
+              <NavLink to="/history" className={claseLink} onClick={cerrarMenuMovil}>
+                Historial de compras
+              </NavLink>
+
+              {esAdministrador && (
+                <NavLink to="/admin/panel" className={claseLink} onClick={cerrarMenuMovil}>
+                  Panel administrativo
+                </NavLink>
+              )}
+
+              <Link to="/profile" className="navbar-mobile-account" onClick={cerrarMenuMovil}>
+                Mi perfil
+              </Link>
+
+              <button
+                type="button"
+                className="navbar-mobile-logout"
+                onClick={manejarCerrarSesion}
+              >
+                Cerrar sesión
+              </button>
+            </>
+          )}
+
+          {!isLoading && !estaLogueado && (
+            <>
+              <Link to="/login" className="navbar-mobile-account" onClick={cerrarMenuMovil}>
+                Iniciar sesión
+              </Link>
+
+              <Link to="/register" className="navbar-mobile-account" onClick={cerrarMenuMovil}>
+                Crear cuenta
+              </Link>
+            </>
+          )}
+
+        </nav>
 
       </div>
 

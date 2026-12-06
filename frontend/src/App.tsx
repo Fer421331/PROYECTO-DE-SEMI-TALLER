@@ -42,12 +42,56 @@ import Categories from "./pages/admin/Categories/Categories";
 import CategorieDetail from "./pages/admin/Categories/CategorieDetail";
 import Unauthorized from "./pages/Unauthorized";
 import NotFound from "./pages/NotFound";
+import InactivityWarning from "./components/common/InactivityWarning";
+import { useAuth } from "./context/AuthContext";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+
+function SessionFeedback() {
+  const { isAuthenticated } = useAuth();
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      sessionStorage.removeItem("logoutReason");
+      setExpired(false);
+      return;
+    }
+
+    if (sessionStorage.getItem("logoutReason") === "inactivity") {
+      setExpired(true);
+    }
+  }, [isAuthenticated]);
+
+  if (!expired) return null;
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        top: "80px",
+        right: "20px",
+        zIndex: 100000,
+        background: "#fff3cd",
+        color: "#664d03",
+        padding: "16px 22px",
+        borderRadius: "8px",
+        boxShadow: "0 4px 15px rgba(0,0,0,0.15)",
+      }}
+    >
+      Tu sesión ha expirado por inactividad. Inicia sesión nuevamente.
+    </div>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Navbar />
+        <InactivityWarning />
+        <SessionFeedback />
 
         <Routes>
           {/* RUTAS PÚBLICAS */}
@@ -77,10 +121,10 @@ function App() {
 
             <Route path="/checkout" element={<Checkout />} />
 
-            <Route path="/payment" element={<Payment />} />
+            <Route path="/checkout/payment" element={<Payment />} />
 
             <Route
-              path="/purchase-confirmation"
+              path="/checkout/purchase-confirmation"
               element={<PurchaseConfirmation />}
             />
 

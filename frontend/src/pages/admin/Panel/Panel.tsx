@@ -1,4 +1,3 @@
-
 import "./Panel.css";
 import { Link } from "react-router-dom";
 
@@ -6,9 +5,9 @@ export default function Panel() {
 
     const menu = [
         {
-            titulo: "Dashboards",
-            descripcion: "Visualiza indicadores, estadísticas y el resumen general del negocio.",
-            ruta: "/admin/dashboard"
+            titulo: "Bitácora",
+            descripcion: "Consulta el registro de actividades realizadas en el sistema.",
+            ruta: "/admin/bitacora"
         },
         {
             titulo: "Categorías",
@@ -16,19 +15,9 @@ export default function Panel() {
             ruta: "/admin/categories"
         },
         {
-            titulo: "Productos",
-            descripcion: "Gestiona los productos, precios, costos e inventario.",
-            ruta: "/admin/productos"
-        },
-        {
-            titulo: "Usuarios",
-            descripcion: "Administra los usuarios registrados en el sistema.",
-            ruta: "/admin/users"
-        },
-        {
-            titulo: "Roles",
-            descripcion: "Gestiona los roles y permisos de los usuarios.",
-            ruta: "/admin/roles"
+            titulo: "Dashboards",
+            descripcion: "Visualiza indicadores, estadísticas y el resumen general del negocio.",
+            ruta: "/admin/dashboard"
         },
         {
             titulo: "Funciones",
@@ -41,29 +30,39 @@ export default function Panel() {
             ruta: "/admin/functions-roles"
         },
         {
-            titulo: "Rutas Entrega",
-            descripcion: "Gestiona las rutas y destinos de entrega de productos.",
-            ruta: "/admin/delivery-routes"
-        },
-        {
-            titulo: "Bitácora",
-            descripcion: "Consulta el registro de actividades realizadas en el sistema.",
-            ruta: "/admin/bitacora"
-        },
-        {
             titulo: "Historial",
             descripcion: "Consulta el historial de operaciones y movimientos.",
             ruta: "/history"
         },
         {
-            titulo: "Ventas",
-            descripcion: "Consulta y administra las ventas realizadas.",
-            ruta: "/admin/sales"
-        },
-        {
             titulo: "Perfil",
             descripcion: "Consulta y administra la información de tu perfil.",
             ruta: "/profile"
+        },
+        {
+            titulo: "Productos",
+            descripcion: "Gestiona los productos, precios, costos e inventario.",
+            ruta: "/admin/productos"
+        },
+        {
+            titulo: "Roles",
+            descripcion: "Gestiona los roles y permisos de los usuarios.",
+            ruta: "/admin/roles"
+        },
+        {
+            titulo: "Rutas Entrega",
+            descripcion: "Gestiona las rutas y destinos de entrega de productos.",
+            ruta: "/admin/delivery-routes"
+        },
+        {
+            titulo: "Usuarios",
+            descripcion: "Administra los usuarios registrados en el sistema.",
+            ruta: "/admin/users"
+        },
+        {
+            titulo: "Ventas",
+            descripcion: "Consulta y administra las ventas realizadas.",
+            ruta: "/admin/sales"
         }
     ];
 
@@ -83,9 +82,9 @@ export default function Panel() {
 
                 <div className="panel-category-grid">
 
-                    {menu.map((item, index) => (
+                    {menu.map((item) => (
 
-                        <article className="panel-category-card" key={index}>
+                        <article className="panel-category-card" key={item.ruta}>
 
                             <h2>
                                 {item.titulo}

@@ -1,0 +1,42 @@
+.inactivity-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 99999;
+}
+
+.inactivity-modal {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+.inactivity-modal h2 {
+    margin-bottom: 15px;
+}
+
+.inactivity-modal h3 {
+    color: #d97706;
+    margin: 20px 0;
+}
+
+.inactivity-modal button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.inactivity-modal button:hover {
+    background: #1d4ed8;
+}

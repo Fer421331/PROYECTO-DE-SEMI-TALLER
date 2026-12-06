@@ -10,6 +10,7 @@ import {
   type VentaAdmin
 } from "../../../services/admin.service";
 import "./AdminDashboard.css";
+import BotonBack from "../../../components/BotonBack/BotonBack";
 
 export default function AdminDashboard() {
   const [productos, setProductos] = useState<ProductoAdmin[]>([]);
@@ -195,9 +196,12 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <hr />
-      <br />
-      <Link to="/admin/panel" className="dashboard-back">Regresar</Link>
+      <div>
+        <br />
+        <hr />
+        <br />
+        <BotonBack />
+      </div>
     </div>
   );
 }

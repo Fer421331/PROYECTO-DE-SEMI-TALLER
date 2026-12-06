@@ -94,6 +94,19 @@
     background: var(--axume-green-dark);
 }
 
+.sales-filter-button button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ERROR */
+
+.sales-error {
+    margin-bottom: 20px;
+    color: var(--axume-danger);
+    font-size: 13px;
+}
+
 /* TABLA */
 
 .sales-card {
@@ -211,70 +224,50 @@
 .sales-pagination {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 22px;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 17px 24px;
     border-top: 1px solid var(--axume-border);
+    background: #fcfdfb;
+    color: var(--axume-muted);
+    font-size: 12px;
 }
 
-.sales-pagination button {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--axume-border);
-    border-radius: var(--axume-radius-sm);
-    background: var(--axume-white);
-    color: var(--axume-green);
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s;
-}
-
-.sales-pagination button:hover:not(:disabled) {
-    background: var(--axume-green-light);
-}
-
-.sales-pagination button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.sales-pagination button.sales-page-active {
-    border-color: var(--axume-green);
-    background: var(--axume-green);
-    color: var(--axume-white);
-}
-
-/* FOOTER */
-
-.sales-footer {
+.sales-pagination-buttons {
     display: flex;
-    margin-top: 25px;
+    align-items: center;
+    gap: 12px;
 }
 
-.sales-back {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 20px;
+.sales-pagination-buttons span {
+    color: var(--axume-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.sales-pagination-buttons button {
+    min-height: 34px;
+    padding: 0 13px;
     border: 1px solid var(--axume-border);
-    border-radius: var(--axume-radius-sm);
+    border-radius: 7px;
     background: var(--axume-white);
     color: var(--axume-green);
     font-family: inherit;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 400;
     cursor: pointer;
     transition: background 0.2s, color 0.2s;
 }
 
-.sales-back:hover {
+.sales-pagination-buttons button:hover:not(:disabled) {
     background: var(--axume-green);
     color: var(--axume-white);
+}
+
+.sales-pagination-buttons button:disabled {
+    background: #f1f2ef;
+    color: #a5aaa5;
+    cursor: not-allowed;
 }
 
 /* RESPONSIVE */
@@ -320,21 +313,19 @@
     }
 
     .sales-pagination {
-        gap: 5px;
-        padding: 16px 8px;
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 17px;
     }
 
-    .sales-pagination button {
-        min-width: 34px;
-        padding: 0 9px;
-    }
-
-    .sales-footer {
+    .sales-pagination-buttons {
         width: 100%;
+        justify-content: space-between;
+        gap: 8px;
     }
 
-    .sales-back {
-        width: 100%;
+    .sales-pagination-buttons button {
+        padding: 0 10px;
     }
 
 }

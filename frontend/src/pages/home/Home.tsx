@@ -48,7 +48,9 @@ export default function Home() {
                     (producto) =>
                         producto.producto_activo === "ACT" &&
                         producto.producto_estado === "ACT" &&
-                        producto.producto_stock > 0
+                        producto.producto_stock > 0 &&
+                        obtenerImagenProducto(producto.producto_nombre) !== ""
+
                 );
 
                 const productosDestacados: ProductoHome[] = [];
@@ -380,15 +382,6 @@ export default function Home() {
 
                 <div className="product-carousel">
 
-                    <button
-                        type="button"
-                        className="carousel-btn carousel-prev"
-                        onClick={() => desplazar(-1)}
-                        aria-label="Anterior"
-                    >
-                        &lt;
-                    </button>
-
                     <div className="product-grid" ref={carruselRef}>
 
                         {cargando && <p>Cargando productos...</p>}
@@ -459,15 +452,6 @@ export default function Home() {
                         )}
 
                     </div>
-
-                    <button
-                        type="button"
-                        className="carousel-btn carousel-next"
-                        onClick={() => desplazar(1)}
-                        aria-label="Siguiente"
-                    >
-                        &gt;
-                    </button>
 
                 </div>
 

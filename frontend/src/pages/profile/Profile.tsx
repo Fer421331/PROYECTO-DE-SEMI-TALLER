@@ -3,19 +3,25 @@ import "./Profile.css";
 
 import { useAuth } from "../../context/AuthContext";
 import { useFavorites } from "../../hooks/useFavorites";
-import { useCart } from "../../hooks/useCart";
 
 import { cambiarPasswordPerfil } from "../../services/password.service";
 import { obtenerHistorialCompras } from "../../services/purchases.service";
+
+import {
+    getCarritoActivoPorUsuario,
+    getDetallesPorCarrito,
+} from "../cart/carrito.service";
+
+import BotonBack from "../../components/BotonBack/BotonBack";
 
 export default function Profile() {
 
     const { user } = useAuth();
 
     const { favoritos } = useFavorites();
-    const { totalItems } = useCart();
 
-    const [cantidadFavoritos, setCantidadFavoritos] = useState(0);
+    const cantidadFavoritos = favoritos.length;
+
     const [cantidadCarrito, setCantidadCarrito] = useState(0);
     const [cantidadCompras, setCantidadCompras] = useState(0);
 
@@ -27,16 +33,15 @@ export default function Profile() {
     const [errorPassword, setErrorPassword] = useState("");
     const [cargandoPassword, setCargandoPassword] = useState(false);
 
-    useEffect(() => {
-        setCantidadFavoritos(favoritos.length);
-        setCantidadCarrito(totalItems);
-    }, [favoritos, totalItems]);
-
+    // Cargar historial de compras
     useEffect(() => {
         const cargarCompras = async () => {
             try {
                 const compras = await obtenerHistorialCompras();
-                setCantidadCompras(Array.isArray(compras) ? compras.length : 0);
+
+                setCantidadCompras(
+                    Array.isArray(compras) ? compras.length : 0
+                );
             } catch (error) {
                 console.error("Error al cargar las compras:", error);
             }
@@ -45,6 +50,64 @@ export default function Profile() {
         cargarCompras();
     }, []);
 
+    // Cargar cantidad de productos del carrito
+    useEffect(() => {
+
+        const cargarCantidadCarrito = async () => {
+
+            if (!user?.id) {
+                setCantidadCarrito(0);
+                return;
+            }
+
+            try {
+                const carrito = await getCarritoActivoPorUsuario(
+                    Number(user.id)
+                );
+
+                if (!carrito) {
+                    setCantidadCarrito(0);
+                    return;
+                }
+
+                const detalles = await getDetallesPorCarrito(
+                    carrito.carrito_id
+                );
+
+                const total = detalles.reduce(
+                    (suma, detalle) =>
+                        suma + Number(detalle.cantidad),
+                    0
+                );
+
+                setCantidadCarrito(total);
+
+            } catch (error) {
+                console.error(
+                    "Error al cargar la cantidad del carrito:",
+                    error
+                );
+            }
+        };
+
+        cargarCantidadCarrito();
+
+        // Escuchar cambios realizados desde el carrito
+        window.addEventListener(
+            "carritoActualizado",
+            cargarCantidadCarrito
+        );
+
+        return () => {
+            window.removeEventListener(
+                "carritoActualizado",
+                cargarCantidadCarrito
+            );
+        };
+
+    }, [user?.id]);
+
+    // Cambiar contraseña
     const handleCambiarPassword = async (
         e: React.FormEvent<HTMLFormElement>
     ) => {
@@ -298,11 +361,11 @@ export default function Profile() {
                 </form>
             </section>
 
-            {/* REGRESAR */}
-            <div className="profile-footer">
-                <a href="/" className="profile-btn back">
-                    ← Ir al Inicio
-                </a>
+            <div>
+                <br />
+                <hr />
+                <br />
+                <BotonBack />
             </div>
 
         </div>

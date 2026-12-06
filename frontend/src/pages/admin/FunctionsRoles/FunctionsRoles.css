@@ -259,10 +259,15 @@
     transition: all 0.2s;
 }
 
-.functions-roles-manage:hover {
+.functions-roles-manage:hover:not(:disabled) {
     border-color: var(--axume-green);
     background: var(--axume-green);
     color: var(--axume-white);
+}
+
+.functions-roles-manage:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* SIN RESULTADOS */
@@ -281,6 +286,57 @@
     background: #fcfdfb;
     color: var(--axume-muted);
     font-size: 12px;
+}
+
+/* PAGINACIÓN */
+
+.functions-roles-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 17px 24px;
+    border-top: 1px solid var(--axume-border);
+    background: #fcfdfb;
+    color: var(--axume-muted);
+    font-size: 12px;
+}
+
+.functions-roles-pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.functions-roles-pagination-buttons span {
+    color: var(--axume-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.functions-roles-pagination-buttons button {
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--axume-border);
+    border-radius: 7px;
+    background: var(--axume-white);
+    color: var(--axume-green);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.functions-roles-pagination-buttons button:hover:not(:disabled) {
+    background: var(--axume-green);
+    color: var(--axume-white);
+}
+
+.functions-roles-pagination-buttons button:disabled {
+    background: #f1f2ef;
+    color: #a5aaa5;
+    cursor: not-allowed;
 }
 
 /* REGRESAR */
@@ -336,6 +392,26 @@
     .functions-roles-table th,
     .functions-roles-table td {
         padding: 14px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .functions-roles-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 17px;
+    }
+
+    .functions-roles-pagination-buttons {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .functions-roles-pagination-buttons button {
+        padding: 0 10px;
     }
 
 }

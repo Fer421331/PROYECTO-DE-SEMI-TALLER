@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,6 +15,9 @@ export default function DeliveryRoutesList() {
   const [estado, setEstado] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const itemsPerPage = 5;
 
   // Obtener rutas de entrega
   const cargar = async () => {
@@ -43,8 +45,7 @@ export default function DeliveryRoutesList() {
   // Filtrar rutas
   const filtradas = useMemo(() => {
     return rutas.filter((r) => {
-      const texto = `${r.id_ruta} ${r.origen} ${r.destino}`
-        .toLowerCase();
+      const texto = `${r.id_ruta} ${r.origen} ${r.destino}`.toLowerCase();
 
       const coincideBusqueda = texto.includes(
         busqueda.trim().toLowerCase()
@@ -56,6 +57,40 @@ export default function DeliveryRoutesList() {
       return coincideBusqueda && coincideEstado;
     });
   }, [rutas, busqueda, estado]);
+
+  // Paginación
+  const totalPages = Math.ceil(filtradas.length / itemsPerPage);
+
+  const rutasPaginadas = useMemo(() => {
+    const inicio = (currentPage - 1) * itemsPerPage;
+    return filtradas.slice(inicio, inicio + itemsPerPage);
+  }, [filtradas, currentPage]);
+
+  const indiceInicial =
+    filtradas.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+
+  const indiceFinal = Math.min(
+    currentPage * itemsPerPage,
+    filtradas.length
+  );
+
+  // Mantener la página válida cuando cambian los filtros o se elimina una ruta
+  useEffect(() => {
+    if (currentPage > Math.max(totalPages, 1)) {
+      setCurrentPage(Math.max(totalPages, 1));
+    }
+  }, [currentPage, totalPages]);
+
+  // Reiniciar paginación al cambiar los filtros
+  const cambiarBusqueda = (valor: string) => {
+    setBusqueda(valor);
+    setCurrentPage(1);
+  };
+
+  const cambiarEstado = (valor: string) => {
+    setEstado(valor);
+    setCurrentPage(1);
+  };
 
   // Eliminar ruta
   const eliminar = async (id: number) => {
@@ -104,7 +139,7 @@ export default function DeliveryRoutesList() {
               type="text"
               id="buscarRuta"
               value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
+              onChange={(e) => cambiarBusqueda(e.target.value)}
               placeholder="Buscar por ID, origen o destino..."
             />
           </div>
@@ -117,7 +152,7 @@ export default function DeliveryRoutesList() {
             <select
               id="estadoRuta"
               value={estado}
-              onChange={(e) => setEstado(e.target.value)}
+              onChange={(e) => cambiarEstado(e.target.value)}
             >
               <option value="">Todos</option>
               <option value="ACT">Activo</option>
@@ -131,7 +166,7 @@ export default function DeliveryRoutesList() {
             onClick={() => void cargar()}
             disabled={cargando}
           >
-            Filtrar
+            {cargando ? "Cargando..." : "Filtrar"}
           </button>
 
         </div>
@@ -181,9 +216,9 @@ export default function DeliveryRoutesList() {
                     Cargando rutas…
                   </td>
                 </tr>
-              ) : filtradas.length > 0 ? (
+              ) : rutasPaginadas.length > 0 ? (
 
-                filtradas.map((r) => (
+                rutasPaginadas.map((r) => (
                   <tr key={r.id_ruta}>
 
                     <td>{r.id_ruta}</td>
@@ -216,7 +251,6 @@ export default function DeliveryRoutesList() {
                     <td>
                       <div className="delivery-row-actions">
 
-                        {/* Ver */}
                         <button
                           type="button"
                           className="delivery-view-button"
@@ -229,7 +263,6 @@ export default function DeliveryRoutesList() {
                           Ver
                         </button>
 
-                        {/* Editar */}
                         <button
                           type="button"
                           className="delivery-edit-button"
@@ -242,7 +275,6 @@ export default function DeliveryRoutesList() {
                           Editar
                         </button>
 
-                        {/* Eliminar */}
                         <button
                           type="button"
                           className="delivery-delete-button"
@@ -274,6 +306,42 @@ export default function DeliveryRoutesList() {
           </table>
 
         </div>
+
+        {/* Paginación */}
+        {!cargando && filtradas.length > 0 && (
+          <div className="delivery-pagination">
+
+            <span>
+              Mostrando {indiceInicial} - {indiceFinal} de{" "}
+              {filtradas.length} rutas
+            </span>
+
+            <div className="delivery-pagination-buttons">
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => prev - 1)}
+                disabled={currentPage === 1}
+              >
+                Anterior
+              </button>
+
+              <span>
+                Página {currentPage} de {Math.max(totalPages, 1)}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => prev + 1)}
+                disabled={currentPage >= totalPages}
+              >
+                Siguiente
+              </button>
+
+            </div>
+
+          </div>
+        )}
 
         {/* Regresar */}
         <div className="delivery-routes-footer">
