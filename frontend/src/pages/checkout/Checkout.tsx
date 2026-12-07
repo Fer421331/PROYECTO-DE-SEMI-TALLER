@@ -138,7 +138,7 @@ function Checkout() {
 
   return (
     <main className="ax-checkout-page">
-      <header className="ax-checkout-header"><Link to="/" className="ax-checkout-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link><Link to="/cart" className="ax-checkout-back">← Volver al carrito</Link></header>
+      {/*<header className="ax-checkout-header"><Link to="/" className="ax-checkout-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link><Link to="/cart" className="ax-checkout-back">← Volver al carrito</Link></header>*/}
       <div className="ax-checkout-wrap">
         <div className="ax-checkout-heading"><span>FINALIZA TU PEDIDO</span><h1>Dirección de entrega</h1><p>Confirma los datos de recepción y revisa los productos de tu carrito.</p></div>
         <div className="ax-checkout-steps"><div className="active"><b>1</b><span>Entrega</span></div><i /><div><b>2</b><span>Pago</span></div><i /><div><b>3</b><span>Confirmación</span></div></div>
@@ -175,7 +175,7 @@ function Checkout() {
           </aside>
         </form>
       </div>
-      <footer className="ax-checkout-footer">© 2026 Lácteos Axúme · Hecho con tradición.</footer>
+      {/*<footer className="ax-checkout-footer">© 2026 Lácteos Axúme · Hecho con tradición.</footer>*/}
     </main>
   );
 }

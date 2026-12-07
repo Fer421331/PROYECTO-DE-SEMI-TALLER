@@ -134,11 +134,7 @@ export default function Catalog() {
             .filter(
               (imagen) =>
                 Number(imagen.producto_id) ===
-<<<<<<< HEAD
-                  Number(producto.producto_id) &&
-=======
                 Number(producto.producto_id) &&
->>>>>>> ObedLambur
                 imagen.imagen_estado?.trim() === "ACT"
             )
             .sort((a, b) => {
@@ -172,11 +168,7 @@ export default function Catalog() {
             (item) =>
               item.categoria_id === categoria.categoria_id ||
               item.categoria_nombre?.trim().toLowerCase() ===
-<<<<<<< HEAD
-                categoria.categoria_nombre?.trim().toLowerCase()
-=======
               categoria.categoria_nombre?.trim().toLowerCase()
->>>>>>> ObedLambur
           )
       );
 
@@ -190,15 +182,9 @@ export default function Catalog() {
 
       setError(
         error.response?.data?.message?.value ||
-<<<<<<< HEAD
-          error.response?.data?.message ||
-          error.message ||
-          "No se pudieron cargar los productos."
-=======
         error.response?.data?.message ||
         error.message ||
         "No se pudieron cargar los productos."
->>>>>>> ObedLambur
       );
     } finally {
       setCargando(false);
@@ -514,8 +500,4 @@ export default function Catalog() {
 
     </div>
   );
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> ObedLambur

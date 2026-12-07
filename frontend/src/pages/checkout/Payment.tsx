@@ -345,7 +345,7 @@ function Payment() {
 
   return (
     <main className="ax-payment-page">
-      <header className="ax-payment-header">
+     {/* <header className="ax-payment-header">
         <Link to="/" className="ax-payment-brand">
           <span>LA</span>
           <strong>
@@ -357,7 +357,7 @@ function Payment() {
         <Link to="/checkout" className="ax-payment-back">
           ← Volver a entrega
         </Link>
-      </header>
+      </header>*/}
 
       <div className="ax-payment-wrap">
         <div className="ax-payment-heading">
@@ -692,9 +692,9 @@ function Payment() {
         </div>
       </div>
 
-      <footer className="ax-payment-footer">
+      {/*<footer className="ax-payment-footer">
         © 2026 Lácteos Axúme · Hecho con tradición.
-      </footer>
+      </footer>*/}
     </main>
   );
 }

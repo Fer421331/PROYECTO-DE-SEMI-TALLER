@@ -29,7 +29,7 @@ export default function PurchaseConfirmation() {
 
   return (
     <main className="ax-confirm-page">
-      <header className="ax-confirm-header"><Link to="/" className="ax-confirm-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link></header>
+      {/*<header className="ax-confirm-header"><Link to="/" className="ax-confirm-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link></header>*/}
       <section className="ax-confirm-wrap">
         <div className="ax-confirm-card">
           <div className={`ax-confirm-symbol ${pagadoPaypal ? "is-paid" : "is-pending"}`}>{pagadoPaypal ? "✓" : "✓"}</div>
@@ -59,7 +59,7 @@ export default function PurchaseConfirmation() {
         </div>
         <p className="ax-confirm-help">¿Necesitas ayuda con tu pedido? Comunícate con el equipo de Lácteos Axúme.</p>
       </section>
-      <footer className="ax-confirm-footer">© 2026 Lácteos Axúme · Hecho con tradición.</footer>
+      {/*<footer className="ax-confirm-footer">© 2026 Lácteos Axúme · Hecho con tradición.</footer>*/}
     </main>
   );
 }
