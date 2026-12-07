@@ -53,7 +53,6 @@ export const crearProducto = async (req: Request, res: Response): Promise<Respon
 
   const {
     categoria_id,
-    marca_id,
     producto_sku,
     producto_nombre,
     producto_slug,
@@ -68,7 +67,6 @@ export const crearProducto = async (req: Request, res: Response): Promise<Respon
   try {
     if (
       categoria_id == null ||
-      marca_id == null ||
       !producto_sku ||
       !producto_nombre ||
       !producto_slug ||
@@ -85,7 +83,6 @@ export const crearProducto = async (req: Request, res: Response): Promise<Respon
 
     const producto = await Producto.create({
       categoria_id,
-      marca_id,
       producto_sku,
       producto_nombre,
       producto_slug,
@@ -133,7 +130,6 @@ export const actualizarProducto = async (req: Request, res: Response): Promise<R
   const { id } = req.query;
   const {
     categoria_id,
-    marca_id,
     producto_sku,
     producto_nombre,
     producto_slug,
@@ -153,7 +149,6 @@ export const actualizarProducto = async (req: Request, res: Response): Promise<R
     }
 
     producto.categoria_id = categoria_id ?? producto.categoria_id;
-    producto.marca_id = marca_id ?? producto.marca_id;
     producto.producto_sku = producto_sku ?? producto.producto_sku;
     producto.producto_nombre = producto_nombre ?? producto.producto_nombre;
     producto.producto_slug = producto_slug ?? producto.producto_slug;

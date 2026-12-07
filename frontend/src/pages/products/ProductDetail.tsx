@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import api from "../../services/api";
@@ -22,7 +22,25 @@ interface Producto {
     producto_estado: string;
 }
 
+interface ImagenDrive {
+    imagen_drive_id: string;
+    imagen_nombre?: string;
+    imagen_ruta: string;
+}
+
 type Accion = "nuevo" | "ver" | "editar" | "desactivar";
+
+// Origen del backend SIN el prefijo /api (ej.: http://localhost:3000)
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN ?? "http://localhost:3000";
+
+const extraerMensaje = (err: unknown, porDefecto: string): string => {
+    if (axios.isAxiosError(err)) {
+        const msg = err.response?.data?.error?.message;
+        if (typeof msg === "string") return msg;
+        if (msg?.value) return msg.value;
+    }
+    return porDefecto;
+};
 
 export default function ProductDetail() {
     const navigate = useNavigate();
@@ -61,10 +79,20 @@ export default function ProductDetail() {
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
 
+    // Imagen: archivo local, vista previa y selección desde Drive
+    const [archivo, setArchivo] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [imagenPrincipal, setImagenPrincipal] = useState(true);
+    const [subiendoImagen, setSubiendoImagen] = useState(false);
+
+    const [imagenesDrive, setImagenesDrive] = useState<ImagenDrive[]>([]);
+    const [cargandoDrive, setCargandoDrive] = useState(false);
+    const [imagenDriveSel, setImagenDriveSel] = useState<ImagenDrive | null>(null);
+    const carruselRef = useRef<HTMLDivElement>(null);
+
     // Obtener producto desde el backend
     useEffect(() => {
         const obtenerProducto = async () => {
-
             // Si es nuevo, no consultamos el backend
             if (esNuevo) {
                 setProducto(productoInicial);
@@ -86,28 +114,17 @@ export default function ProductDetail() {
                     params: { id },
                 });
 
-                const data = response.data.success.data;
-
-                setProducto(data);
-
+                setProducto(response.data.success.data);
             } catch (err: unknown) {
                 console.error("Error al obtener producto:", err);
-
-                if (axios.isAxiosError(err)) {
-                    setError(
-                        err.response?.data?.error?.message?.value ||
-                        "No se pudo obtener el producto."
-                    );
-                } else {
-                    setError("Ocurrió un error al obtener el producto.");
-                }
-
+                setError(extraerMensaje(err, "No se pudo obtener el producto."));
             } finally {
                 setLoading(false);
             }
         };
 
         obtenerProducto();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id, esNuevo]);
 
     // Obtener categorías desde el backend
@@ -124,6 +141,34 @@ export default function ProductDetail() {
         cargarCategorias();
     }, []);
 
+    // Obtener imágenes disponibles en Drive (solo cuando se puede editar)
+    useEffect(() => {
+        if (esLectura || esDesactivar) return;
+
+        const cargarImagenesDrive = async () => {
+            try {
+                setCargandoDrive(true);
+                const response = await api.get("/producto-imagenes/drive");
+                setImagenesDrive(response.data.success.data);
+            } catch (err) {
+                console.error("Error al cargar imágenes de Drive:", err);
+            } finally {
+                setCargandoDrive(false);
+            }
+        };
+
+        cargarImagenesDrive();
+    }, [esLectura, esDesactivar]);
+
+    // Libera URLs temporales (blob:) de la vista previa
+    useEffect(() => {
+        return () => {
+            if (preview && preview.startsWith("blob:")) {
+                URL.revokeObjectURL(preview);
+            }
+        };
+    }, [preview]);
+
     // Actualizar campos
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -135,6 +180,168 @@ export default function ProductDetail() {
         setProducto((prev) =>
             prev ? { ...prev, [name]: value } : prev
         );
+    };
+
+    // Seleccionar archivo local
+    const handleImageChange = (
+        e: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        const file = e.target.files?.[0];
+
+        if (!file) return;
+
+        const formatosPermitidos = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!formatosPermitidos.includes(file.type)) {
+            setError("Selecciona una imagen JPG, PNG o WEBP.");
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setError("La imagen no puede superar los 5 MB.");
+            return;
+        }
+
+        setError("");
+        setArchivo(file);
+        setImagenDriveSel(null); // un archivo local reemplaza la selección de Drive
+        setPreview(URL.createObjectURL(file));
+    };
+
+    // Seleccionar imagen del carrusel (ya está en Drive)
+    const handleSeleccionarDrive = (img: ImagenDrive) => {
+        setError("");
+        setArchivo(null); // la selección de Drive reemplaza el archivo local
+        setImagenDriveSel(img);
+        setPreview(`${API_ORIGIN}${img.imagen_ruta}`);
+    };
+
+    const handleQuitarSeleccion = () => {
+        setImagenDriveSel(null);
+        setArchivo(null);
+        setPreview(null);
+    };
+
+    const scrollCarrusel = (direccion: 1 | -1) => {
+        carruselRef.current?.scrollBy({
+            left: direccion * 300,
+            behavior: "smooth",
+        });
+    };
+
+    // Asociar una imagen de Drive a un producto
+    const asociarImagenDrive = async (productoId: number, img: ImagenDrive) => {
+        await api.post("/producto-imagenes/asociar", {
+            producto_id: productoId,
+            imagen_drive_id: img.imagen_drive_id,
+            imagen_principal: imagenPrincipal,
+            imagen_orden: 1,
+            imagen_estado: "ACT",
+        });
+    };
+
+    // Subir un archivo local a un producto
+    const subirArchivoLocal = async (productoId: number, file: File) => {
+        const datos = new FormData();
+
+        datos.append("imagen", file);
+        datos.append("producto_id", String(productoId));
+        datos.append("imagen_principal", String(imagenPrincipal));
+        datos.append("imagen_orden", "1");
+        datos.append("imagen_estado", "ACT");
+
+        const response = await api.post("/producto-imagenes/upload", datos);
+        return response.data.success.data;
+    };
+
+    // Subir imagen (solo productos ya existentes)
+    const handleSubirImagen = async () => {
+        if (!producto) return;
+
+        if (!archivo) {
+            setError("Selecciona una imagen antes de continuar.");
+            return;
+        }
+
+        if (!producto.producto_id || producto.producto_id < 1) {
+            setError("Primero debes registrar el producto.");
+            return;
+        }
+
+        try {
+            setSubiendoImagen(true);
+            setError("");
+
+            const imagen = await subirArchivoLocal(producto.producto_id, archivo);
+
+            setPreview(`${API_ORIGIN}${imagen.imagen_ruta}`);
+            setArchivo(null);
+
+            alert("Imagen subida correctamente.");
+        } catch (err: unknown) {
+            console.error("Error al subir imagen:", err);
+            setError(extraerMensaje(err, "No se pudo subir la imagen."));
+        } finally {
+            setSubiendoImagen(false);
+        }
+    };
+
+    // Registrar producto nuevo (con imagen opcional)
+    const handleRegistrar = async () => {
+        if (!producto) return;
+
+        if (Number(producto.categoria_id) < 1) {
+            setError("Indica una categoría válida.");
+            return;
+        }
+
+        let nuevoId: number;
+
+        try {
+            setGuardando(true);
+            setError("");
+
+            const response = await api.post("/productos/create", {
+                categoria_id: Number(producto.categoria_id),
+                producto_sku: producto.producto_sku,
+                producto_nombre: producto.producto_nombre,
+                producto_slug: producto.producto_slug,
+                producto_descripcion: producto.producto_descripcion,
+                producto_costo: Number(producto.producto_costo),
+                producto_precio: Number(producto.producto_precio),
+                producto_stock: Number(producto.producto_stock),
+                producto_activo: producto.producto_activo,
+                producto_estado: producto.producto_estado,
+            });
+
+            nuevoId = response.data.success.data.producto_id;
+        } catch (err: unknown) {
+            console.error("Error al registrar producto:", err);
+            setError(extraerMensaje(err, "No se pudo registrar el producto."));
+            setGuardando(false);
+            return;
+        }
+
+        // El producto ya existe; ahora asociamos la imagen elegida
+        try {
+            if (imagenDriveSel) {
+                await asociarImagenDrive(nuevoId, imagenDriveSel);
+            } else if (archivo) {
+                await subirArchivoLocal(nuevoId, archivo);
+            }
+
+            alert("Producto registrado correctamente.");
+        } catch (err: unknown) {
+            console.error("Error al asociar imagen:", err);
+            alert(
+                "El producto se registró, pero no se pudo asociar la imagen. " +
+                "Edítalo para intentarlo de nuevo."
+            );
+        } finally {
+            setGuardando(false);
+        }
+
+        navigate("/admin/productos");
     };
 
     // Guardar cambios
@@ -164,22 +371,17 @@ export default function ProductDetail() {
                 }
             );
 
+            // Si eligió una imagen del carrusel, se asocia al guardar
+            if (imagenDriveSel) {
+                await asociarImagenDrive(Number(id), imagenDriveSel);
+            }
+
             alert("Producto actualizado correctamente.");
 
             navigate("/admin/productos");
-
         } catch (err: unknown) {
             console.error("Error al actualizar producto:", err);
-
-            if (axios.isAxiosError(err)) {
-                setError(
-                    err.response?.data?.error?.message?.value ||
-                    "No se pudo actualizar el producto."
-                );
-            } else {
-                setError("Ocurrió un error al actualizar el producto.");
-            }
-
+            setError(extraerMensaje(err, "No se pudo actualizar el producto."));
         } finally {
             setGuardando(false);
         }
@@ -213,19 +415,9 @@ export default function ProductDetail() {
             alert("Producto desactivado correctamente.");
 
             navigate("/admin/productos");
-
         } catch (err: unknown) {
             console.error("Error al desactivar producto:", err);
-
-            if (axios.isAxiosError(err)) {
-                setError(
-                    err.response?.data?.error?.message?.value ||
-                    "No se pudo desactivar el producto."
-                );
-            } else {
-                setError("Ocurrió un error al desactivar el producto.");
-            }
-
+            setError(extraerMensaje(err, "No se pudo desactivar el producto."));
         } finally {
             setGuardando(false);
         }
@@ -286,7 +478,7 @@ export default function ProductDetail() {
                         } else if (esEditar) {
                             handleGuardar();
                         } else if (esNuevo) {
-                            alert("Falta conectar el endpoint para registrar productos.");
+                            handleRegistrar();
                         }
                     }}
                 >
@@ -411,6 +603,201 @@ export default function ProductDetail() {
 
                     </div>
 
+                    {/* IMÁGENES DEL PRODUCTO */}
+                    <h2 className="product-detail-section-title">
+                        Imágenes del producto
+                    </h2>
+
+                    <div className="product-detail-grid">
+
+                        <div className="product-detail-group product-detail-full">
+
+                            <label>Fotografía del producto</label>
+
+                            <div className="product-detail-image-area">
+
+                                <div className="product-detail-image-preview">
+
+                                    {preview ? (
+                                        <img
+                                            src={preview}
+                                            alt="Vista previa del producto"
+                                        />
+                                    ) : (
+                                        <span>+</span>
+                                    )}
+
+                                </div>
+
+                                <div className="product-detail-image-info">
+
+                                    <p>
+                                        Elige una imagen del carrusel (ya cargada en Drive) o
+                                        selecciona un archivo desde tu equipo.
+                                        Formatos permitidos: JPG, PNG y WEBP.
+                                        Tamaño máximo: 5 MB.
+                                    </p>
+
+                                    {!deshabilitado && (
+                                        <>
+                                            <label className="product-detail-image-upload">
+
+                                                Seleccionar archivo
+
+                                                <input
+                                                    type="file"
+                                                    accept=".jpg,.jpeg,.png,.webp"
+                                                    onChange={handleImageChange}
+                                                />
+
+                                            </label>
+
+                                            <label className="product-detail-image-checkbox">
+
+                                                <input
+                                                    type="checkbox"
+                                                    checked={imagenPrincipal}
+                                                    onChange={(e) =>
+                                                        setImagenPrincipal(e.target.checked)
+                                                    }
+                                                />
+
+                                                Imagen principal
+
+                                            </label>
+
+                                            {archivo && (
+                                                <p className="product-detail-selected-file">
+                                                    Archivo seleccionado: {archivo.name}
+                                                </p>
+                                            )}
+
+                                            {imagenDriveSel && (
+                                                <p className="product-detail-selected-file">
+                                                    Imagen de Drive seleccionada:{" "}
+                                                    {imagenDriveSel.imagen_nombre ||
+                                                        imagenDriveSel.imagen_drive_id}
+                                                </p>
+                                            )}
+
+                                            {(archivo || imagenDriveSel) && (
+                                                <button
+                                                    type="button"
+                                                    className="product-detail-clear-button"
+                                                    onClick={handleQuitarSeleccion}
+                                                >
+                                                    Quitar selección
+                                                </button>
+                                            )}
+
+                                            {/* Subida inmediata: solo para productos ya registrados */}
+                                            {!esNuevo && (
+                                                <button
+                                                    type="button"
+                                                    className="product-detail-upload-button"
+                                                    onClick={handleSubirImagen}
+                                                    disabled={!archivo || subiendoImagen}
+                                                >
+                                                    {subiendoImagen
+                                                        ? "Subiendo imagen..."
+                                                        : "Subir imagen"}
+                                                </button>
+                                            )}
+                                        </>
+                                    )}
+
+                                </div>
+
+                            </div>
+
+                            {/* CARRUSEL DE IMÁGENES DE DRIVE */}
+                            {!deshabilitado && (
+                                <div className="product-detail-carousel-wrapper">
+
+                                    <p className="product-detail-carousel-title">
+                                        Imágenes disponibles en Drive
+                                    </p>
+
+                                    {cargandoDrive ? (
+                                        <p className="product-detail-carousel-empty">
+                                            Cargando imágenes...
+                                        </p>
+                                    ) : imagenesDrive.length === 0 ? (
+                                        <p className="product-detail-carousel-empty">
+                                            No se encontraron imágenes en Drive.
+                                        </p>
+                                    ) : (
+                                        <div className="product-detail-carousel-row">
+
+                                            <button
+                                                type="button"
+                                                className="product-detail-carousel-arrow"
+                                                onClick={() => scrollCarrusel(-1)}
+                                                aria-label="Anterior"
+                                            >
+                                                ‹
+                                            </button>
+
+                                            <div
+                                                className="product-detail-carousel"
+                                                ref={carruselRef}
+                                            >
+                                                {imagenesDrive.map((img) => {
+                                                    const seleccionada =
+                                                        imagenDriveSel?.imagen_drive_id ===
+                                                        img.imagen_drive_id;
+
+                                                    return (
+                                                        <button
+                                                            type="button"
+                                                            key={img.imagen_drive_id}
+                                                            className={`product-detail-carousel-item${
+                                                                seleccionada ? " selected" : ""
+                                                            }`}
+                                                            onClick={() => handleSeleccionarDrive(img)}
+                                                            title={img.imagen_nombre}
+                                                            aria-pressed={seleccionada}
+                                                        >
+                                                            <img
+                                                                src={`${API_ORIGIN}${img.imagen_ruta}`}
+                                                                alt={img.imagen_nombre || "Imagen de Drive"}
+                                                                loading="lazy"
+                                                            />
+
+                                                            {img.imagen_nombre && (
+                                                                <span>{img.imagen_nombre}</span>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className="product-detail-carousel-arrow"
+                                                onClick={() => scrollCarrusel(1)}
+                                                aria-label="Siguiente"
+                                            >
+                                                ›
+                                            </button>
+
+                                        </div>
+                                    )}
+
+                                </div>
+                            )}
+
+                            {esNuevo && (
+                                <p className="product-detail-notice">
+                                    La imagen que elijas (del carrusel o desde tu equipo)
+                                    se asociará al producto cuando lo registres.
+                                </p>
+                            )}
+
+                        </div>
+
+                    </div>
+
                     {/* INFORMACIÓN COMERCIAL */}
                     <h2 className="product-detail-section-title">
                         Información comercial
@@ -518,6 +905,19 @@ export default function ProductDetail() {
                                         : esDesactivar
                                             ? "Confirmar desactivación"
                                             : "Guardar cambios"}
+                            </button>
+                        )}
+
+                        {!esNuevo && !esDesactivar && (
+                            <button
+                                type="button"
+                                className="product-detail-image-button"
+                                onClick={() =>
+                                    navigate(`/admin/product-images?id=${producto.producto_id}`)
+                                }
+                            >
+                                <span>+</span>
+                                Administrar imágenes
                             </button>
                         )}
 

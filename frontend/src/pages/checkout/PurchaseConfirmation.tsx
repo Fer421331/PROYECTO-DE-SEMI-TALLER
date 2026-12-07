@@ -34,7 +34,7 @@ export default function PurchaseConfirmation() {
         <div className="ax-confirm-card">
           <div className={`ax-confirm-symbol ${pagadoPaypal ? "is-paid" : "is-pending"}`}>{pagadoPaypal ? "✓" : "✓"}</div>
           <span className="ax-confirm-kicker">PEDIDO REGISTRADO CORRECTAMENTE</span>
-          <h1>{pagadoPaypal ? "¡Tu pago fue aprobado!" : "¡Gracias por elegir Axúme!"}</h1>
+          <h1>{pagadoPaypal ? "¡Tu pago fue aprobado!" : "¡Gracias por elegir Lácteos Axúme!"}</h1>
           <p className="ax-confirm-lead">{pagadoPaypal ? "PayPal confirmó la captura y el servidor registró tu venta." : "Recibimos tu pedido. El pago queda pendiente de acuerdo con el método seleccionado."}</p>
           <div className="ax-confirm-reference"><span>Número de pedido</span><strong>#{venta.venta_id}</strong></div>
           <div className="ax-confirm-status">

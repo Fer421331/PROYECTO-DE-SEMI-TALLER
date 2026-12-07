@@ -4,7 +4,6 @@ import { DB_LACTAXUME } from "../config/db.js";
 class Producto extends Model {
   declare producto_id: number;
   declare categoria_id: number;
-  declare marca_id: number;
   declare producto_sku: string;
   declare producto_nombre: string;
   declare producto_slug: string;
@@ -27,10 +26,6 @@ Producto.init(
       allowNull: false,
     },
     categoria_id: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-    marca_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
     },

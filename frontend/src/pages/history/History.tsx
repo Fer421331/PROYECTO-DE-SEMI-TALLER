@@ -270,7 +270,6 @@ export default function History() {
 
             <div>
                 <br />
-                <hr />
                 <br />
                 <BotonBack />
             </div>

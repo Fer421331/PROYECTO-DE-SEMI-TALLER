@@ -1,3 +1,4 @@
+
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 
@@ -15,8 +16,6 @@ import {
 
 // ============================================================
 // NORMALIZAR NOMBRES
-// Permite comparar nombres ignorando tildes, mayúsculas,
-// minúsculas y espacios adicionales.
 // ============================================================
 
 const normalizarNombre = (nombre: string): string => {
@@ -103,7 +102,6 @@ export const obtenerProductoImagenePorId = async (
 
 // ============================================================
 // MOSTRAR IMAGEN DESDE GOOGLE DRIVE
-// RUTA PÚBLICA PARA UTILIZAR EN <img src="">
 // ============================================================
 
 export const verImagen = async (
@@ -113,7 +111,6 @@ export const verImagen = async (
   try {
     const fileId = String(req.params.fileId);
 
-    // Verificar que la imagen esté registrada y activa.
     const registro = await ProductoImagen.findOne({
       where: {
         imagen_drive_id: fileId,
@@ -125,7 +122,6 @@ export const verImagen = async (
       return res.status(404).end();
     }
 
-    // Obtener el archivo desde Google Drive.
     const { stream, mimeType } =
       await obtenerStreamImagenDrive(fileId);
 
@@ -321,7 +317,17 @@ export const eliminarProductoImagene = async (
     await productoImagen.destroy();
 
     try {
-      await eliminarImagenDrive(fileId);
+      // No eliminar de Drive si el mismo archivo
+      // continúa asociado a otro registro.
+      const otraReferencia = await ProductoImagen.findOne({
+        where: {
+          imagen_drive_id: fileId,
+        },
+      });
+
+      if (!otraReferencia) {
+        await eliminarImagenDrive(fileId);
+      }
     } catch (errorDrive) {
       console.error(
         'No se pudo eliminar la imagen de Google Drive:',
@@ -386,21 +392,48 @@ export const subirCrearProductoImagen = async (
         .json(errorResponse('Todos los campos son obligatorios'));
     }
 
+    const producto = await Producto.findByPk(
+      Number(producto_id),
+    );
+
+    if (!producto) {
+      return res.status(404).json(
+        errorResponse('El producto no existe'),
+      );
+    }
+
     const imagenDrive = await subirImagenDrive(req.file);
 
     imagenDriveId = imagenDrive.fileId;
 
+    const esPrincipal =
+      imagen_principal === true ||
+      imagen_principal === 'true';
+
+    if (esPrincipal) {
+      await ProductoImagen.update(
+        { imagen_principal: false },
+        {
+          where: {
+            producto_id: Number(producto_id),
+            imagen_principal: true,
+            imagen_estado: 'ACT',
+          },
+        },
+      );
+    }
+
     const nuevaImagen = await ProductoImagen.create({
       producto_id: Number(producto_id),
+
       imagen_drive_id: imagenDrive.fileId,
 
       imagen_ruta: `${req.baseUrl}/file/${imagenDrive.fileId}`,
 
-      imagen_principal:
-        imagen_principal === true ||
-        imagen_principal === 'true',
+      imagen_principal: esPrincipal,
 
       imagen_orden: Number(imagen_orden),
+
       imagen_estado,
     });
 
@@ -432,6 +465,184 @@ export const subirCrearProductoImagen = async (
 };
 
 // ============================================================
+// LISTAR IMÁGENES DISPONIBLES EN GOOGLE DRIVE
+// INDICAR SI YA ESTÁN ASIGNADAS A UN PRODUCTO
+// ============================================================
+
+export const listarImagenesDrive = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  try {
+    const archivosDrive = await listarImagenesCarpetaDrive();
+
+    const imagenesRegistradas = await ProductoImagen.findAll({
+      attributes: ['imagen_drive_id'],
+    });
+
+    const imagenesEnUso = new Set(
+      imagenesRegistradas.map(
+        (imagen) => imagen.imagen_drive_id,
+      ),
+    );
+
+    const imagenes = archivosDrive.map((archivo) => ({
+      imagen_drive_id: archivo.fileId,
+      imagen_nombre: archivo.nombre,
+      imagen_ruta: `${req.baseUrl}/file/${archivo.fileId}`,
+      en_uso: imagenesEnUso.has(archivo.fileId),
+    }));
+
+    return res.json(
+      successResponse(
+        imagenes,
+        'Imágenes disponibles de Google Drive encontradas',
+      ),
+    );
+  } catch (error) {
+    console.error('Error al listar imágenes de Drive:', error);
+
+    const msg =
+      error instanceof Error
+        ? error.message
+        : 'Error al listar imágenes de Google Drive';
+
+    return res.status(500).json(errorResponse(msg));
+  }
+};
+
+// ============================================================
+// ASOCIAR IMAGEN EXISTENTE DE GOOGLE DRIVE A UN PRODUCTO
+// ============================================================
+
+export const asociarImagenDrive = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const {
+    producto_id,
+    imagen_drive_id,
+    imagen_principal,
+    imagen_orden,
+    imagen_estado,
+  } = req.body;
+
+  try {
+    if (
+      !producto_id ||
+      !imagen_drive_id ||
+      imagen_principal == null ||
+      imagen_orden == null ||
+      !imagen_estado
+    ) {
+      return res.status(400).json(
+        errorResponse(
+          'Los campos producto_id, imagen_drive_id, imagen_principal, imagen_orden e imagen_estado son obligatorios',
+        ),
+      );
+    }
+
+    // Verificar producto.
+    const producto = await Producto.findByPk(
+      Number(producto_id),
+    );
+
+    if (!producto) {
+      return res.status(404).json(
+        errorResponse('El producto no existe'),
+      );
+    }
+
+    // Verificar que la imagen exista en Drive.
+    const archivosDrive = await listarImagenesCarpetaDrive();
+
+    const archivoDrive = archivosDrive.find(
+      (archivo) => archivo.fileId === imagen_drive_id,
+    );
+
+    if (!archivoDrive) {
+      return res.status(404).json(
+        errorResponse(
+          'La imagen seleccionada no existe en Google Drive',
+        ),
+      );
+    }
+
+    // Evitar duplicados.
+    const imagenExistente = await ProductoImagen.findOne({
+      where: {
+        imagen_drive_id,
+      },
+    });
+
+    if (imagenExistente) {
+      return res.status(409).json(
+        errorResponse(
+          'Esta imagen ya está asociada a un producto',
+        ),
+      );
+    }
+
+    const esPrincipal =
+      imagen_principal === true ||
+      imagen_principal === 'true';
+
+    // Si será principal, desmarcar la anterior.
+    if (esPrincipal) {
+      await ProductoImagen.update(
+        {
+          imagen_principal: false,
+        },
+        {
+          where: {
+            producto_id: Number(producto_id),
+            imagen_principal: true,
+            imagen_estado: 'ACT',
+          },
+        },
+      );
+    }
+
+    // Registrar asociación.
+    const nuevaImagen = await ProductoImagen.create({
+      producto_id: Number(producto_id),
+
+      imagen_drive_id,
+
+      imagen_ruta: `${req.baseUrl}/file/${imagen_drive_id}`,
+
+      imagen_principal: esPrincipal,
+
+      imagen_orden: Number(imagen_orden),
+
+      imagen_estado,
+    });
+
+    return res.status(201).json(
+      successResponse(
+        nuevaImagen,
+        'Imagen de Google Drive asociada al producto correctamente',
+      ),
+    );
+  } catch (error) {
+    console.error('Error al asociar imagen de Drive:', error);
+
+    const msg =
+      error instanceof Error
+        ? error.message
+        : 'Error al asociar imagen de Google Drive';
+
+    return res.status(500).json(errorResponse(msg));
+  }
+};
+
+// ============================================================
 // SINCRONIZAR IMÁGENES EXISTENTES DE GOOGLE DRIVE CON MYSQL
 // ============================================================
 
@@ -440,10 +651,7 @@ export const sincronizarImagenesDrive = async (
   res: Response,
 ): Promise<Response> => {
   try {
-    // --------------------------------------------------------
     // 1. Consultar productos activos.
-    // --------------------------------------------------------
-
     const productos = await Producto.findAll({
       attributes: [
         'producto_id',
@@ -454,10 +662,7 @@ export const sincronizarImagenesDrive = async (
       },
     });
 
-    // --------------------------------------------------------
     // 2. Crear índice de productos por nombre normalizado.
-    // --------------------------------------------------------
-
     const productosPorNombre = new Map<
       string,
       Array<{
@@ -482,10 +687,7 @@ export const sincronizarImagenesDrive = async (
       productosPorNombre.set(nombre, existentes);
     }
 
-    // --------------------------------------------------------
     // 3. Consultar imágenes existentes en Google Drive.
-    // --------------------------------------------------------
-
     const archivosDrive =
       await listarImagenesCarpetaDrive();
 
@@ -497,17 +699,13 @@ export const sincronizarImagenesDrive = async (
     const nombresAmbiguos: string[] = [];
     const errores: string[] = [];
 
-    // --------------------------------------------------------
     // 4. Recorrer imágenes de Google Drive.
-    // --------------------------------------------------------
-
     for (const archivo of archivosDrive) {
       try {
         const nombreImagen = normalizarNombre(
           archivo.nombre,
         );
 
-        // Buscar producto por nombre.
         const coincidencias =
           productosPorNombre.get(nombreImagen);
 
@@ -516,7 +714,6 @@ export const sincronizarImagenesDrive = async (
           continue;
         }
 
-        // Evitar asignar imágenes a productos ambiguos.
         if (coincidencias.length > 1) {
           nombresAmbiguos.push(archivo.nombre);
           continue;
@@ -524,10 +721,7 @@ export const sincronizarImagenesDrive = async (
 
         const producto = coincidencias[0];
 
-        // ----------------------------------------------------
-        // 5. Verificar si el archivo ya está registrado.
-        // ----------------------------------------------------
-
+        // 5. Verificar si ya está registrada.
         const imagenExistente =
           await ProductoImagen.findOne({
             where: {
@@ -540,10 +734,7 @@ export const sincronizarImagenesDrive = async (
           continue;
         }
 
-        // ----------------------------------------------------
-        // 6. Determinar el orden de la nueva imagen.
-        // ----------------------------------------------------
-
+        // 6. Determinar el orden.
         const ultimaImagen =
           await ProductoImagen.findOne({
             where: {
@@ -556,7 +747,7 @@ export const sincronizarImagenesDrive = async (
           ? Number(ultimaImagen.imagen_orden) + 1
           : 0;
 
-        // Verificar si ya existe una imagen principal activa.
+        // 7. Verificar imagen principal existente.
         const imagenPrincipalExistente =
           await ProductoImagen.findOne({
             where: {
@@ -566,10 +757,7 @@ export const sincronizarImagenesDrive = async (
             },
           });
 
-        // ----------------------------------------------------
-        // 7. Registrar imagen en MySQL.
-        // ----------------------------------------------------
-
+        // 8. Registrar imagen.
         await ProductoImagen.create({
           producto_id: producto.producto_id,
 
@@ -606,10 +794,7 @@ export const sincronizarImagenesDrive = async (
       }
     }
 
-    // --------------------------------------------------------
-    // 8. Devolver resultados.
-    // --------------------------------------------------------
-
+    // 9. Devolver resultados.
     return res.json(
       successResponse(
         {

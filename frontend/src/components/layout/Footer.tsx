@@ -89,8 +89,8 @@ function Footer() {
                     <h3>Contáctanos</h3>
 
                     <ul>
-                        <li>Teléfono: +504 0000-0000</li>
-                        <li>Correo: info@lacteosaxume.com</li>
+                        <li>Teléfono: +504 8960-1399</li>
+                        <li>Correo: saxume92@gmail.com</li>
                         <li>Honduras</li>
                     </ul>
 

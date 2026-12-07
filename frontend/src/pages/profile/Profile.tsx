@@ -363,7 +363,6 @@ export default function Profile() {
 
             <div>
                 <br />
-                <hr />
                 <br />
                 <BotonBack />
             </div>

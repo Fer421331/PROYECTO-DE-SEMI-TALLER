@@ -325,7 +325,6 @@ export default function SalesList() {
 
             <div>
                 <br />
-                <hr />
                 <br />
                 <BotonBack />
             </div>

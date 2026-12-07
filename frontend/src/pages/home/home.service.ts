@@ -11,7 +11,6 @@ export interface CategoriaHome {
 export interface ProductoHome {
     producto_id: number;
     categoria_id: number;
-    marca_id: number;
     producto_sku: string;
     producto_nombre: string;
     producto_slug: string;

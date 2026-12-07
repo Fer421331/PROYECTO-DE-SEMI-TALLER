@@ -1,6 +1,8 @@
+
 import { useEffect, useRef, useState } from "react";
 import "./Home.css";
 import { useAuth } from "../../hooks/useAuth";
+import panHondureno from "../../assets/images/Pan-hondureno.jpg";
 
 import {
     getCategoriasHome,
@@ -9,168 +11,55 @@ import {
     type ProductoHome
 } from "./home.service";
 
-
 export default function Home() {
-
     const [categorias, setCategorias] = useState<CategoriaHome[]>([]);
     const [productos, setProductos] = useState<ProductoHome[]>([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
-    const { estaLogueado } = useAuth();
 
+    const { estaLogueado } = useAuth();
     const carruselRef = useRef<HTMLDivElement>(null);
 
-    // Mover el carrusel de productos
-    const desplazar = (direccion: number) => {
-        carruselRef.current?.scrollBy({
-            left: direccion * 320,
-            behavior: "smooth"
-        });
-    };
-
-
-    useEffect(() => {
-
-        const cargarDatos = async () => {
-
-            try {
-
-                const datosCategorias = await getCategoriasHome();
-                const datosProductos = await getProductosHome();
-
-                const categoriasActivas = datosCategorias.filter(
-                    (categoria) => categoria.categoria_estado === "ACT"
-                );
-
-                setCategorias(categoriasActivas);
-
-                const productosActivos = datosProductos.filter(
-                    (producto) =>
-                        producto.producto_activo === "ACT" &&
-                        producto.producto_estado === "ACT" &&
-                        producto.producto_stock > 0 &&
-                        obtenerImagenProducto(producto.producto_nombre) !== ""
-
-                );
-
-                const productosDestacados: ProductoHome[] = [];
-
-                categoriasActivas.forEach((categoria) => {
-
-                    const producto = productosActivos.find(
-                        (item) => item.categoria_id === categoria.categoria_id
-                    );
-
-                    if (producto) {
-                        productosDestacados.push(producto);
-                    }
-
-                });
-
-                productosActivos.forEach((producto) => {
-
-                    if (
-                        productosDestacados.length < 10 &&
-                        !productosDestacados.some(
-                            (item) => item.producto_id === producto.producto_id
-                        )
-                    ) {
-                        productosDestacados.push(producto);
-                    }
-
-                });
-
-                setProductos(productosDestacados);
-
-            } catch (error) {
-
-                console.error("Error al cargar los datos:", error);
-                setError("No se pudo cargar la información.");
-
-            } finally {
-
-                setCargando(false);
-
-            }
-
-        };
-
-        cargarDatos();
-
-    }, []);
-
-
-    const ventajas = [
-        {
-            titulo: "Entrega a domicilio",
-            descripcion: "Recibe tus productos lácteos directamente en tu hogar."
-        },
-        {
-            titulo: "Productos frescos",
-            descripcion: "Productos seleccionados para garantizar su calidad."
-        },
-        {
-            titulo: "Precios accesibles",
-            descripcion: "Encuentra productos de calidad a excelentes precios."
-        },
-        {
-            titulo: "Calidad garantizada",
-            descripcion: "Trabajamos para ofrecerte lo mejor en cada compra."
-        }
-    ];
-
-
-    // Normalizar texto para comparar nombres
-    const normalizarTexto = (texto: string) => {
-
-        return texto
+    // Normalizar texto para facilitar la identificación de productos
+    const normalizarTexto = (texto: string) =>
+        texto
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "");
 
-    };
-
-
-    // Obtener imagen según la categoría
-    const obtenerIconoCategoria = (nombre: string) => {
-
+    // Imágenes de las categorías
+    const obtenerImagenCategoria = (nombre: string) => {
         const categoria = normalizarTexto(nombre);
 
         if (categoria.includes("lacteo")) {
             return "/img/lacteos.jpg";
         }
 
-        if (categoria.includes("panaderia")) {
+        if (
+            categoria.includes("panaderia") ||
+            categoria.includes("pan artesanal")
+        ) {
             return "/img/panaderia.jpg";
         }
 
-        if (categoria.includes("abarrote")) {
+        if (
+            categoria.includes("abarrote") ||
+            categoria.includes("huevo") ||
+            categoria.includes("platano")
+        ) {
             return "/img/abarrotes.jpg";
         }
 
         return "";
-
     };
 
-
-    // Verificar si la categoría tiene una imagen
-    const esImagenCategoria = (nombre: string) => {
-
-        const categoria = normalizarTexto(nombre);
-
-        return (
-            categoria.includes("lacteo") ||
-            categoria.includes("panaderia") ||
-            categoria.includes("abarrote")
-        );
-
-    };
-
-
-    // Obtener imagen individual según el nombre del producto
-    const obtenerImagenProducto = (nombre: string) => {
-
+    // Imágenes de productos
+    function obtenerImagenProducto(nombre: string) {
         const producto = normalizarTexto(nombre);
+
+        if (producto.includes("pan hondureno")) {
+            return panHondureno;
+        }
 
         if (producto.includes("aguacate")) {
             return "/img/aguacates.webp";
@@ -196,39 +85,136 @@ export default function Home() {
         }
 
         return "";
+    }
 
+    // Cargar categorías y productos desde el backend
+    useEffect(() => {
+        const cargarDatos = async () => {
+            try {
+                const [datosCategorias, datosProductos] = await Promise.all([
+                    getCategoriasHome(),
+                    getProductosHome()
+                ]);
+
+                const categoriasActivas = datosCategorias.filter(
+                    (categoria) => categoria.categoria_estado === "ACT"
+                );
+
+                setCategorias(categoriasActivas);
+
+                // Obtener productos activos con existencia disponible
+                // No se excluyen los productos que todavía no tienen imagen.
+                const productosActivos = datosProductos.filter(
+                    (producto) =>
+                        producto.producto_activo === "ACT" &&
+                        producto.producto_estado === "ACT" &&
+                        producto.producto_stock > 0
+                );
+
+                const destacados: ProductoHome[] = [];
+
+                // Seleccionar un producto por categoría
+                categoriasActivas.forEach((categoria) => {
+                    const producto = productosActivos.find(
+                        (item) =>
+                            item.categoria_id === categoria.categoria_id
+                    );
+
+                    if (
+                        producto &&
+                        !destacados.some(
+                            (item) => item.producto_id === producto.producto_id
+                        )
+                    ) {
+                        destacados.push(producto);
+                    }
+                });
+
+                // Completar hasta diez productos
+                productosActivos.forEach((producto) => {
+                    if (
+                        destacados.length < 10 &&
+                        !destacados.some(
+                            (item) => item.producto_id === producto.producto_id
+                        )
+                    ) {
+                        destacados.push(producto);
+                    }
+                });
+
+                setProductos(destacados);
+
+            } catch (err) {
+                console.error("Error al cargar el inicio:", err);
+                setError(
+                    "No se pudo cargar la información. Intenta nuevamente."
+                );
+            } finally {
+                setCargando(false);
+            }
+        };
+
+        cargarDatos();
+    }, []);
+
+    // Ventajas de la tienda
+    const ventajas = [
+        {
+            titulo: "Productos frescos",
+            descripcion:
+                "Seleccionamos nuestros productos para llevar frescura y calidad hasta tu mesa."
+        },
+        {
+            titulo: "Calidad artesanal",
+            descripcion:
+                "Encuentra productos elaborados y seleccionados con especial cuidado."
+        },
+        {
+            titulo: "Variedad para tu hogar",
+            descripcion:
+                "Lácteos, pan artesanal, huevos y plátanos en un solo lugar."
+        },
+        {
+            titulo: "Compra fácilmente",
+            descripcion:
+                "Explora nuestro catálogo y encuentra lo que necesitas para tu familia."
+        }
+    ];
+
+    // Desplazamiento del carrusel
+    const desplazar = (direccion: number) => {
+        carruselRef.current?.scrollBy({
+            left: direccion * 320,
+            behavior: "smooth"
+        });
     };
 
-
     return (
-        <div className="home-page">
+        <main className="home-page">
 
-            {/* HERO */}
-
+            {/* PORTADA PRINCIPAL */}
             <section className="hero-home">
 
+                <div className="hero-background-shape"></div>
+
                 <div className="hero-overlay">
-
-                    <span className="hero-tag">
-                        Calidad y frescura para tu hogar
-                    </span>
-
                     <h1>
-                        El sabor de lo natural comienza aquí
+                        Lo natural se disfruta
+                        <span> en cada momento.</span>
                     </h1>
 
                     <p className="hero-subtitle">
-                        Los mejores productos lácteos en un solo lugar.
+                        Frescura, tradición y calidad para tu hogar.
                     </p>
 
                     <p className="hero-description">
-                        Descubre nuestra variedad de leches, quesos,
-                        yogures, mantequillas y mucho más.
-                        Calidad y frescura en cada producto.
+                        Descubre nuestra variedad de productos lácteos,
+                        panadería artesanal, abarrotes y más.
+                        Todo lo que necesitas para disfrutar
+                        de buenos alimentos cada día.
                     </p>
 
                     <div className="hero-buttons">
-
                         <a href="/catalog" className="home-btn primary">
                             Explorar catálogo
                         </a>
@@ -238,36 +224,29 @@ export default function Home() {
                                 Iniciar sesión
                             </a>
                         )}
-
                     </div>
-
                 </div>
 
-                <div className="hero-image">
-
-                    <img
-                        src="/img/logolacteos.png"
-                        alt="Logo Lácteos Axúme"
-                    />
-
+                <div className="hero-visual">
+                    <div className="hero-logo">
+                        <img
+                            src="/img/logolacteos.png"
+                            alt="Lácteos Axúme"
+                        />
+                    </div>
                 </div>
 
             </section>
 
-
             {/* CATEGORÍAS */}
-
             <section className="home-section categories-home">
 
                 <div className="home-section-header">
-
-                    <span>EXPLORA NUESTRA VARIEDAD</span>
-                    <h2>Nuestras categorías</h2>
-
+                    <h2>¿Qué encontrarás en nuestra tienda?</h2>
                     <p>
-                        Encuentra tus productos favoritos, frescos y de calidad.
+                        Productos seleccionados para acompañar
+                        cada momento de tu día.
                     </p>
-
                 </div>
 
                 <div className="category-grid">
@@ -280,146 +259,161 @@ export default function Home() {
                         </>
                     )}
 
-                    {!cargando && categorias.map((categoria) => (
+                    {!cargando && categorias.map((categoria) => {
+                        const imagen = obtenerImagenCategoria(
+                            categoria.categoria_nombre
+                        );
 
-                        <a
-                            href="/catalog"
-                            className="category-card"
-                            key={categoria.categoria_id}
-                        >
+                        return (
+                            <a
+                                href="/catalog"
+                                className="category-card"
+                                key={categoria.categoria_id}
+                            >
+                                <div className="category-media">
+                                    {imagen ? (
+                                        <img
+                                            src={imagen}
+                                            alt={categoria.categoria_nombre}
+                                        />
+                                    ) : (
+                                        <div className="category-placeholder">
+                                            <span>
+                                                {categoria.categoria_nombre}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
 
-                            <div className="category-media">
+                                <div className="category-overlay"></div>
 
-                                {esImagenCategoria(categoria.categoria_nombre) ? (
-
-                                    <img
-                                        src={obtenerIconoCategoria(categoria.categoria_nombre)}
-                                        alt={categoria.categoria_nombre}
-                                    />
-
-                                ) : (
-
-                                    <div className="category-placeholder"></div>
-
-                                )}
-
-                            </div>
-
-                            <div className="category-overlay"></div>
-
-                            <div className="category-content">
-
-                                <h3>{categoria.categoria_nombre}</h3>
-
-                                <span className="category-link">
-                                    Ver productos
-                                </span>
-
-                            </div>
-
-                        </a>
-
-                    ))}
+                                <div className="category-content">
+                                    <h3>{categoria.categoria_nombre}</h3>
+                                    <span className="category-link">
+                                        Explorar
+                                    </span>
+                                </div>
+                            </a>
+                        );
+                    })}
 
                     {!cargando && categorias.length === 0 && !error && (
-                        <p>No hay categorías disponibles.</p>
+                        <p className="home-empty">
+                            No hay categorías disponibles.
+                        </p>
                     )}
 
                 </div>
 
             </section>
 
+            {/* MENSAJE DE MARCA */}
+            <section className="brand-message">
 
-            {/* VENTAJAS */}
+                <div className="brand-message-content">
+                    <span>EL SABOR DE LO NATURAL</span>
 
-            <section className="home-section advantages-home">
-
-                <div className="home-section-header">
-
-                    <span>COMPROMETIDOS CONTIGO</span>
-                    <h2>¿Por qué elegirnos?</h2>
+                    <h2>
+                        Buenos productos,
+                        mejores momentos.
+                    </h2>
 
                     <p>
-                        Queremos llevar calidad y frescura hasta tu mesa.
+                        Creemos que los pequeños detalles hacen
+                        la diferencia. Por eso reunimos productos
+                        para disfrutar en familia, compartir y
+                        llenar tu hogar de buenos sabores.
                     </p>
 
+                    <a href="/catalog" className="brand-link">
+                        Conoce nuestros productos
+                    </a>
                 </div>
 
-                <div className="advantages-grid">
-
-                    {ventajas.map((ventaja, index) => (
-
-                        <article className="advantage-card" key={index}>
-
-                            <h3>{ventaja.titulo}</h3>
-                            <p>{ventaja.descripcion}</p>
-
-                        </article>
-
-                    ))}
-
+                <div className="brand-message-image">
+                    <img
+                        src={panHondureno}
+                        alt="Pan hondureño artesanal"
+                    />
                 </div>
 
             </section>
 
-
-            {/* PRODUCTOS DESTACADOS CON SCROLL */}
-
+            {/* PRODUCTOS DESTACADOS */}
             <section className="home-section catalog-home">
 
-                <div className="home-section-header">
+                <div className="catalog-heading">
 
-                    <span>LO MEJOR PARA TI</span>
-                    <h2>Productos destacados</h2>
+                    <div className="home-section-header">
+                        <span>SELECCIÓN ESPECIAL</span>
+                        <h2>Productos destacados</h2>
+                    </div>
 
-                    <p>
-                        Conoce algunos de nuestros productos favoritos.
-                    </p>
+                    <div className="carousel-controls">
+                        <button
+                            type="button"
+                            onClick={() => desplazar(-1)}
+                            aria-label="Productos anteriores"
+                        >
+                            Anterior
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => desplazar(1)}
+                            aria-label="Productos siguientes"
+                        >
+                            Siguiente
+                        </button>
+                    </div>
 
                 </div>
 
-                {error && <p>{error}</p>}
+                {error && (
+                    <p className="home-error">{error}</p>
+                )}
 
                 <div className="product-carousel">
 
                     <div className="product-grid" ref={carruselRef}>
 
-                        {cargando && <p>Cargando productos...</p>}
+                        {cargando && (
+                            <p className="home-loading">
+                                Cargando productos...
+                            </p>
+                        )}
 
                         {!cargando && productos.map((producto) => {
-
                             const categoria = categorias.find(
-                                (item) => item.categoria_id === producto.categoria_id
+                                (item) =>
+                                    item.categoria_id === producto.categoria_id
                             );
 
-                            const imagenProducto = obtenerImagenProducto(
+                            const imagen = obtenerImagenProducto(
                                 producto.producto_nombre
                             );
 
                             return (
-
                                 <article
                                     className="product-card"
                                     key={producto.producto_id}
                                 >
-
                                     <div className="product-image">
 
-                                        {imagenProducto ? (
-
+                                        {imagen ? (
                                             <img
-                                                src={imagenProducto}
+                                                src={imagen}
                                                 alt={producto.producto_nombre}
-                                                onError={(e) => {
-                                                    e.currentTarget.style.display = "none";
-                                                }}
                                             />
-
                                         ) : (
-
-                                            <span>Sin imagen</span>
-
+                                            <span>
+                                                Imagen no disponible
+                                            </span>
                                         )}
+
+                                        <span className="product-label">
+                                            Disponible
+                                        </span>
 
                                     </div>
 
@@ -429,55 +423,81 @@ export default function Home() {
                                             {categoria?.categoria_nombre || "Producto"}
                                         </span>
 
-                                        <h3>{producto.producto_nombre}</h3>
+                                        <h3>
+                                            {producto.producto_nombre}
+                                        </h3>
 
-                                        <div className="product-price">
-                                            L. {Number(producto.producto_precio).toFixed(2)}
+                                        <div className="product-bottom">
+
+                                            <span className="product-price">
+                                                L. {Number(
+                                                    producto.producto_precio
+                                                ).toFixed(2)}
+                                            </span>
+
+                                            <a
+                                                href="/catalog"
+                                                className="product-button"
+                                            >
+                                                Ver producto
+                                            </a>
+
                                         </div>
 
-                                        <a href="/catalog" className="product-button">
-                                            Ver catálogo
-                                        </a>
-
                                     </div>
-
                                 </article>
-
                             );
-
                         })}
 
                         {!cargando && productos.length === 0 && !error && (
-                            <p>No hay productos disponibles.</p>
+                            <p className="home-empty">
+                                No hay productos destacados disponibles.
+                            </p>
                         )}
 
                     </div>
 
                 </div>
 
-            </section>
-
-
-            {/* LLAMADO A LA ACCIÓN */}
-
-            <section className="home-cta">
-
-                <h2>
-                    La frescura que tu familia merece
-                </h2>
-
-                <p>
-                    Encuentra todo lo que necesitas para disfrutar
-                    de productos lácteos de calidad.
-                </p>
-
-                <a href="/catalog" className="home-btn">
-                    Comprar ahora
-                </a>
+                <div className="catalog-more">
+                    <a href="/catalog" className="home-btn primary">
+                        Ver todo el catálogo
+                    </a>
+                </div>
 
             </section>
 
-        </div>
+            {/* VENTAJAS */}
+            <section className="home-section advantages-home">
+
+                <div className="home-section-header">
+                    <h2>¿Por qué elegir Lácteos Axúme?</h2>
+                    <p>
+                        Queremos ser parte de los buenos momentos
+                        que compartes con tu familia.
+                    </p>
+                </div>
+
+                <div className="advantages-grid">
+
+                    {ventajas.map((ventaja, index) => (
+                        <article
+                            className="advantage-card"
+                            key={index}
+                        >
+                            <span className="advantage-number">
+                                0{index + 1}
+                            </span>
+
+                            <h3>{ventaja.titulo}</h3>
+                            <p>{ventaja.descripcion}</p>
+                        </article>
+                    ))}
+
+                </div>
+
+            </section>
+
+        </main>
     );
-
 }

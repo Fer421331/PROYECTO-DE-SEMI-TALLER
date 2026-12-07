@@ -41,11 +41,6 @@ router.post(
       .isInt({ min: 1 })
       .withMessage('La categoría debe ser un entero positivo'),
 
-    body('marca_id')
-      .notEmpty()
-      .withMessage('La marca es obligatoria')
-      .isInt({ min: 1 })
-      .withMessage('La marca debe ser un entero positivo'),
 
     body('producto_sku')
       .trim()
@@ -123,10 +118,6 @@ router.put(
       .isInt({ min: 1 })
       .withMessage('La categoría debe ser un entero positivo'),
 
-    body('marca_id')
-      .optional()
-      .isInt({ min: 1 })
-      .withMessage('La marca debe ser un entero positivo'),
 
     body('producto_sku')
       .optional()
@@ -193,7 +184,6 @@ router.put(
     body().custom((_, { req }) => {
       const camposPermitidos = [
         'categoria_id',
-        'marca_id',
         'producto_sku',
         'producto_nombre',
         'producto_slug',

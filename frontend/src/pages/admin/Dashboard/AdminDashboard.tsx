@@ -198,7 +198,6 @@ export default function AdminDashboard() {
 
       <div>
         <br />
-        <hr />
         <br />
         <BotonBack />
       </div>
