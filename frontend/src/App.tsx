@@ -26,8 +26,8 @@ import UserRoles from "./pages/admin/UserRoles/UserRoles";
 import FunctionsRoles from "./pages/admin/FunctionsRoles/FunctionsRoles";
 import FunctionsRolesDetail from "./pages/admin/FunctionsRoles/FunctionsRolesDetail";
 import Panel from "./pages/admin/Panel/Panel";
-import DeliveryRoutesList from "./pages/admin/Delivery routes/DeliveryRoutesList";
-import DeliveryRoutesDetail from "./pages/admin/Delivery routes/DeliveryRoutesDetail";
+/*import DeliveryRoutesList from "./pages/admin/Delivery routes/DeliveryRoutesList";
+import DeliveryRoutesDetail from "./pages/admin/Delivery routes/DeliveryRoutesDetail";*/
 import Register from "./pages/auth/Register";
 import Checkout from "./pages/checkout/Checkout";
 import Payment from "./pages/checkout/Payment";
@@ -326,8 +326,7 @@ function App() {
             />
           </Route>
 
-          {/* Rutas de entrega */}
-          <Route
+          {/* <Route
             element={<ProtectedRoute permission="RUTAS_ENTREGA" />}
           >
             <Route
@@ -344,7 +343,8 @@ function App() {
               path="/admin/delivery-routes/:id"
               element={<DeliveryRoutesDetail />}
             />
-          </Route>
+          </Route> */}
+          
 
           {/* Imágenes de productos */}
           <Route

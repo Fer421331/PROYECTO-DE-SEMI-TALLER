@@ -49,11 +49,11 @@ export default function Panel() {
             descripcion: "Gestiona los roles y permisos de los usuarios.",
             ruta: "/admin/roles"
         },
-        {
+        /*{
             titulo: "Rutas Entrega",
             descripcion: "Gestiona las rutas y destinos de entrega de productos.",
             ruta: "/admin/delivery-routes"
-        },
+        },*/
         {
             titulo: "Usuarios",
             descripcion: "Administra los usuarios registrados en el sistema.",

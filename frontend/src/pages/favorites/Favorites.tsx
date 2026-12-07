@@ -6,6 +6,7 @@ import { useFavorites } from "../../hooks/useFavorites";
 import { useAuth } from "../../hooks/useAuth";
 
 import { crearCarritoDetalle } from "../../services/catalog.service";
+import BotonBack from "../../components/BotonBack/BotonBack";
 
 export default function Favorites() {
 
@@ -224,5 +225,10 @@ export default function Favorites() {
             )}
 
         </div>
+        
     );
+    {/* Botón regresar */}
+              <div className="catalog-back-container">
+                <BotonBack />
+              </div>
 }
