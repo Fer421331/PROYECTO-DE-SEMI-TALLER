@@ -133,12 +133,12 @@ function Checkout() {
   }
 
   if (!productos.length) {
-    return <main className="ax-checkout-page"><section className="ax-checkout-empty"><div className="ax-checkout-empty-icon">🧺</div><h1>Tu carrito está vacío</h1><p>Agrega productos del catálogo antes de iniciar el checkout.</p><Link to="/catalog" className="ax-primary-btn">Ir al catálogo</Link></section></main>;
+    return <main className="ax-checkout-page"><section className="ax-checkout-empty"><div className="ax-checkout-empty-icon"></div><h1>Tu carrito está vacío</h1><p>Agrega productos del catálogo antes de iniciar el checkout.</p><Link to="/catalog" className="ax-primary-btn">Ir al catálogo</Link></section></main>;
   }
 
   return (
     <main className="ax-checkout-page">
-      {/*<header className="ax-checkout-header"><Link to="/" className="ax-checkout-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link><Link to="/cart" className="ax-checkout-back">← Volver al carrito</Link></header>*/}
+      {/*<header className="ax-checkout-header"><Link to="/" className="ax-checkout-brand"><span>LA</span><strong>Lácteos Axúme<small>Calidad que nace de lo natural</small></strong></Link><Link to="/cart" className="ax-checkout-back">Volver al carrito</Link></header>*/}
       <div className="ax-checkout-wrap">
         <div className="ax-checkout-heading"><span>FINALIZA TU PEDIDO</span><h1>Dirección de entrega</h1><p>Confirma los datos de recepción y revisa los productos de tu carrito.</p></div>
         <div className="ax-checkout-steps"><div className="active"><b>1</b><span>Entrega</span></div><i /><div><b>2</b><span>Pago</span></div><i /><div><b>3</b><span>Confirmación</span></div></div>
@@ -170,7 +170,7 @@ function Checkout() {
             <div className="ax-summary-total"><span>Total estimado</span><strong>{money(totalEstimado)}</strong></div>
             <p className="ax-summary-note">El total definitivo, los impuestos y los descuentos se calcularán nuevamente en el servidor al confirmar el pedido.</p>
             {error && <div className="ax-checkout-error" role="alert">{error}</div>}
-            <button className="ax-primary-btn" type="submit">CONTINUAR AL PAGO <span>→</span></button>
+            <button className="ax-primary-btn" type="submit">CONTINUAR AL PAGO <span></span></button>
             <div className="ax-safe-note">✓ Tus productos se consultan directamente desde tu carrito en la base de datos.</div>
           </aside>
         </form>

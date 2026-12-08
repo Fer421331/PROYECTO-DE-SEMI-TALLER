@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import "./Home.css";
 import { useAuth } from "../../hooks/useAuth";
@@ -10,6 +9,14 @@ import {
     type CategoriaHome,
     type ProductoHome
 } from "./home.service";
+
+// Productos destacados: solo los que tienen imagen local
+const NOMBRES_DESTACADOS = [
+    "queso semi seco",
+    "queso seco",
+    "tortillas de harina",
+    "aguacate"
+];
 
 export default function Home() {
     const [categorias, setCategorias] = useState<CategoriaHome[]>([]);
@@ -55,7 +62,7 @@ export default function Home() {
 
     // Imágenes de productos
     function obtenerImagenProducto(nombre: string) {
-        const producto = normalizarTexto(nombre);
+        const producto = normalizarTexto(nombre).replace("semiseco", "semi seco");
 
         if (producto.includes("pan hondureno")) {
             return panHondureno;
@@ -65,24 +72,18 @@ export default function Home() {
             return "/img/aguacates.webp";
         }
 
+        // "queso semi seco" va antes que "queso seco"
+        if (producto.includes("queso semi seco")) {
+            return "/img/quesosemiseco.webp";
+        }
+
         if (producto.includes("queso seco")) {
             return "/img/queso-seco.jpeg";
         }
 
-        if (
-            producto.includes("queso semi seco") ||
-            producto.includes("queso semiseco")
-        ) {
-            return "/img/quesosemiseco.webp";
-        }
-
-        if (producto.includes("queso blanco")) {
-            return "/img/queso-blanco.jpg";
-        }
-
-        if (producto.includes("tortilla")) {
+        if (producto.includes("tortilla") && producto.includes("harina")) {
             return "/img/tortillaarina.jpg";
-        }
+            }
 
         return "";
     }
@@ -102,8 +103,7 @@ export default function Home() {
 
                 setCategorias(categoriasActivas);
 
-                // Obtener productos activos con existencia disponible
-                // No se excluyen los productos que todavía no tienen imagen.
+                // Productos activos con existencia disponible
                 const productosActivos = datosProductos.filter(
                     (producto) =>
                         producto.producto_activo === "ACT" &&
@@ -111,36 +111,19 @@ export default function Home() {
                         producto.producto_stock > 0
                 );
 
-                const destacados: ProductoHome[] = [];
-
-                // Seleccionar un producto por categoría
-                categoriasActivas.forEach((categoria) => {
-                    const producto = productosActivos.find(
-                        (item) =>
-                            item.categoria_id === categoria.categoria_id
+                // Solo los 4 productos destacados con imagen local
+                const destacados = NOMBRES_DESTACADOS
+                    .map((nombre) =>
+                        productosActivos.find((producto) =>
+                            normalizarTexto(producto.producto_nombre)
+                                .replace("semiseco", "semi seco")
+                                .includes(nombre)
+                        )
+                    )
+                    .filter(
+                        (producto): producto is ProductoHome =>
+                            Boolean(producto)
                     );
-
-                    if (
-                        producto &&
-                        !destacados.some(
-                            (item) => item.producto_id === producto.producto_id
-                        )
-                    ) {
-                        destacados.push(producto);
-                    }
-                });
-
-                // Completar hasta diez productos
-                productosActivos.forEach((producto) => {
-                    if (
-                        destacados.length < 10 &&
-                        !destacados.some(
-                            (item) => item.producto_id === producto.producto_id
-                        )
-                    ) {
-                        destacados.push(producto);
-                    }
-                });
 
                 setProductos(destacados);
 

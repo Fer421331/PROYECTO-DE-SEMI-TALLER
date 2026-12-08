@@ -65,7 +65,7 @@ export default function Address() {
                                 <td>
                                     <div className="address-route">
                                         <span>Centro</span>
-                                        <span className="address-route-arrow">→</span>
+                                        <span className="address-route-arrow"></span>
                                         <span>Palmira</span>
                                     </div>
                                 </td>
@@ -115,7 +115,7 @@ export default function Address() {
                                 <td>
                                     <div className="address-route">
                                         <span>Centro</span>
-                                        <span className="address-route-arrow">→</span>
+                                        <span className="address-route-arrow"></span>
                                         <span>Colonia Kennedy</span>
                                     </div>
                                 </td>
@@ -165,7 +165,7 @@ export default function Address() {
                                 <td>
                                     <div className="address-route">
                                         <span>Centro</span>
-                                        <span className="address-route-arrow">→</span>
+                                        <span className="address-route-arrow"></span>
                                         <span>El Carrizal</span>
                                     </div>
                                 </td>

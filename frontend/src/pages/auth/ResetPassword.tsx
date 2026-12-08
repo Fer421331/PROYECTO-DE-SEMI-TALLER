@@ -168,7 +168,7 @@ export default function ResetPassword() {
                             disabled={cargando || !email || !token}
                         >
                             {cargando ? 'ACTUALIZANDO...' : 'ACTUALIZAR CONTRASEÑA'}
-                            <span>→</span>
+                            <span></span>
                         </button>
                     </form>
                 </section>

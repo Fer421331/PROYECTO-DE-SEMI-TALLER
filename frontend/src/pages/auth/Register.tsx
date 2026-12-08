@@ -141,7 +141,7 @@ export default function Register() {
                         {error && <div className="register-alert register-alert-error" role="alert">{error}</div>}
                         {mensaje && <div className="register-alert register-alert-info" role="status">{mensaje}</div>}
 
-                        <button className="register-submit" type="submit" disabled={cargando}>{cargando ? 'CREANDO CUENTA...' : 'CREAR MI CUENTA'} <span>→</span></button>
+                        <button className="register-submit" type="submit" disabled={cargando}>{cargando ? 'CREANDO CUENTA...' : 'CREAR MI CUENTA'} <span></span></button>
                         <p className="register-login">¿Ya tienes una cuenta? <Link to="/login">Inicia sesión</Link></p>
                         <small className="register-legal">Al continuar, tus datos se utilizarán para gestionar tu cuenta y tus pedidos.</small>
                     </form>

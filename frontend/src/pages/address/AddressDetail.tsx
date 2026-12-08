@@ -112,15 +112,15 @@ export default function AddressDetail() {
                                 </option>
 
                                 <option value="1">
-                                    Centro → Palmira (5 km)
+                                    Centro Palmira (5 km)
                                 </option>
 
                                 <option value="2">
-                                    Centro → Colonia Kennedy (8 km)
+                                    Centro Colonia Kennedy (8 km)
                                 </option>
 
                                 <option value="3">
-                                    Centro → El Carrizal (12 km)
+                                    Centro El Carrizal (12 km)
                                 </option>
                             </select>
 

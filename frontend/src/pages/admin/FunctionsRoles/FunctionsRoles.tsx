@@ -346,7 +346,7 @@ export default function FunctionsRoles() {
                     className="functions-roles-back"
                     onClick={() => navigate("/admin/panel")}
                 >
-                    ← Regresar
+                    Regresar
                 </button>
 
             </div>

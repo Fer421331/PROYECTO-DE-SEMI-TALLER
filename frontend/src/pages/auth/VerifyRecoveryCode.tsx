@@ -149,7 +149,7 @@ export default function VerifyRecoveryCode() {
                 </Link>
 
                 <Link to="/login">
-                    ← Volver al inicio de sesión
+                    Volver al inicio de sesión
                 </Link>
             </header>
             */}
@@ -230,7 +230,7 @@ export default function VerifyRecoveryCode() {
                         disabled={cargando || !email}
                     >
                         {cargando ? 'VERIFICANDO...' : 'VERIFICAR CÓDIGO'}
-                        <span>→</span>
+                        <span></span>
                     </button>
 
                     <p className="ax-code-resend">

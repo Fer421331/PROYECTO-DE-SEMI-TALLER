@@ -104,7 +104,7 @@ export default function ForgotPassword() {
 
                         <button type="submit" disabled={cargando}>
                             {cargando ? 'ENVIANDO CÓDIGO...' : 'CONTINUAR'}
-                            <span>→</span>
+                            <span></span>
                         </button>
                     </form>
 

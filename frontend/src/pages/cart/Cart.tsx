@@ -188,7 +188,7 @@ export default function Cart() {
             <span className="ax-cart-eyebrow">AÚN NO HAY PRODUCTOS</span>
             <h2>Tu carrito está vacío</h2>
             <p>Explora nuestro catálogo y agrega los productos que te gustaría recibir.</p>
-            <Link className="ax-cart-primary" to="/catalog">Explorar catálogo <span>→</span></Link>
+            <Link className="ax-cart-primary" to="/catalog">Explorar catálogo <span></span></Link>
           </section>
         ) : (
           <div className="ax-cart-layout">
@@ -238,7 +238,7 @@ export default function Cart() {
                 );
               })}
 
-              <div className="ax-cart-bottom-link"><Link to="/catalog">＋ Agregar más productos</Link></div>
+              <div className="ax-cart-bottom-link"><Link to="/catalog">Agregar más productos</Link></div>
             </section>
 
             <aside className="ax-cart-summary">
@@ -246,10 +246,10 @@ export default function Cart() {
               <h2>Tu pedido</h2>
               <div className="ax-cart-summary-row"><span>Productos</span><strong>{unidades}</strong></div>
               <div className="ax-cart-summary-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
-              {descuento > 0 && <div className="ax-cart-summary-row ax-cart-discount"><span>Descuentos</span><strong>− {money(descuento)}</strong></div>}
+              {descuento > 0 && <div className="ax-cart-summary-row ax-cart-discount"><span>Descuentos</span><strong>{money(descuento)}</strong></div>}
               <div className="ax-cart-summary-note">Los impuestos y el total definitivo se calcularán al confirmar tu pedido.</div>
               <div className="ax-cart-summary-total"><span>Subtotal actual</span><strong>{money(subtotal - descuento)}</strong></div>
-              <button type="button" className="ax-cart-primary ax-cart-checkout" disabled={guardando || detalles.length === 0} onClick={() => navigate("/checkout")}>Realizar checkout <span>→</span></button>
+              <button type="button" className="ax-cart-primary ax-cart-checkout" disabled={guardando || detalles.length === 0} onClick={() => navigate("/checkout")}>Realizar checkout <span></span></button>
               <div className="ax-cart-trust">✓ Compra vinculada a tu cuenta y al inventario disponible.</div>
             </aside>
           </div>

@@ -355,7 +355,7 @@ function Payment() {
         </Link>
 
         <Link to="/checkout" className="ax-payment-back">
-          ← Volver a entrega
+          Volver a entrega
         </Link>
       </header>*/}
 
@@ -613,7 +613,7 @@ function Payment() {
                 {procesando
                   ? "PROCESANDO PEDIDO..."
                   : "CONFIRMAR PEDIDO"}
-                <span>→</span>
+                <span></span>
               </button>
             )}
 

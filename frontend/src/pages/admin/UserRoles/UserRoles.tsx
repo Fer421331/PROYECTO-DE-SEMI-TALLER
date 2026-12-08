@@ -224,7 +224,7 @@ export default function UserRoles() {
                     className="user-roles-back"
                     onClick={() => navigate("/admin/users")}
                 >
-                    ← Regresar
+                    Regresar
                 </button>
 
             </div>
